@@ -15,7 +15,7 @@
   <!-- Google Fonts & FontAwesome / Lucide -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Dancing+Script:wght@600&family=Indie+Flower&family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Shadows+Into+Light&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Dancing+Script:wght@600&family=Indie+Flower&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Shadows+Into+Light&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <script src="https://unpkg.com/lucide@latest"></script>
 
@@ -540,9 +540,45 @@
       text-shadow: 0 0.4px 0.6px rgba(0, 0, 0, 0.16);
       column-count: auto; column-gap: 24px; column-rule: 1px dashed rgba(112, 138, 168, 0.35);
     }
+    .handwriting-editor ul {
+      list-style-type: disc;
+      padding-left: 1.45em;
+      margin: 0.25em 0;
+    }
+    .handwriting-editor ol {
+      list-style-type: decimal;
+      padding-left: 1.45em;
+      margin: 0.25em 0;
+    }
+    .handwriting-editor li {
+      margin: 0.1em 0;
+    }
+    .handwriting-editor blockquote {
+      margin: 0.2em 0 0.2em 1.5em;
+      padding-left: 0.6em;
+      border-left: 2px solid rgba(112, 138, 168, 0.45);
+    }
+    .handwriting-editor span.color-picking-active {
+      outline: 2px solid rgba(0, 113, 227, 0.55);
+      background-color: rgba(0, 113, 227, 0.14);
+      border-radius: 3px;
+    }
 
     .drawing-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 15; pointer-events: none; touch-action: none; }
     .drawing-canvas.active-draw { pointer-events: auto; cursor: crosshair; }
+    .drawing-canvas.active-draw.eraser-cursor { cursor: none; }
+
+    .eraser-ring-cursor {
+      position: fixed;
+      pointer-events: none;
+      border: 2px solid #ef4444;
+      background: rgba(255, 255, 255, 0.45);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 90;
+      display: none;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+    }
 
     .items-layer { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
     .sticker-item { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; transform-origin: center center; transition: filter 0.2s ease; }
@@ -953,18 +989,38 @@
       <div class="dock-divider"></div>
 
       <div class="flex items-center gap-1 px-1">
-        <select tabindex="-1" id="fontSelector" class="bg-zinc-900 text-zinc-100 text-xs rounded-full px-2.5 py-1.5 border border-zinc-500/40 outline-none cursor-pointer">
+        <select tabindex="-1" id="fontSelector" title="Tipo de fuente" class="bg-zinc-900 text-zinc-100 text-xs rounded-full px-2.5 py-1.5 border border-zinc-500/40 outline-none cursor-pointer">
           <option value="'Caveat', cursive">Caligrafía</option>
           <option value="'Indie Flower', cursive">Casual</option>
           <option value="'Shadows Into Light', cursive">Trazo Fino</option>
           <option value="'Dancing Script', cursive">Pluma</option>
+          <option value="'Inter', sans-serif">Moderna (Sans)</option>
+          <option value="'Merriweather', serif">Editorial (Serif)</option>
+          <option value="'Montserrat', sans-serif">Geométrica</option>
+          <option value="'JetBrains Mono', monospace">Monoespaciada</option>
         </select>
       </div>
 
       <div class="flex items-center gap-1 bg-zinc-900/90 border border-zinc-500/40 rounded-full px-2 py-1">
-        <button tabindex="-1" id="fontDecBtn" class="text-zinc-300 hover:text-white px-1 text-xs font-bold">A-</button>
+        <button tabindex="-1" id="fontDecBtn" title="Reducir tamaño de fuente" class="text-zinc-300 hover:text-white px-1 text-xs font-bold">A-</button>
         <span id="fontSizeLabel" class="text-zinc-200 text-[11px] font-mono w-7 text-center">24</span>
-        <button tabindex="-1" id="fontIncBtn" class="text-zinc-300 hover:text-white px-1 text-xs font-bold">A+</button>
+        <button tabindex="-1" id="fontIncBtn" title="Aumentar tamaño de fuente" class="text-zinc-300 hover:text-white px-1 text-xs font-bold">A+</button>
+      </div>
+
+      <!-- Formato de texto seleccionado: Negrita, Cursiva, Subrayado, Tachado -->
+      <div class="flex items-center gap-0.5 bg-zinc-900/90 border border-zinc-500/40 rounded-full p-0.5">
+        <button tabindex="-1" type="button" class="dock-btn !p-1.5 fmt-cmd-btn font-bold" data-cmd="bold" title="Negrita (texto seleccionado)">B</button>
+        <button tabindex="-1" type="button" class="dock-btn !p-1.5 fmt-cmd-btn italic font-serif" data-cmd="italic" title="Cursiva (texto seleccionado)">I</button>
+        <button tabindex="-1" type="button" class="dock-btn !p-1.5 fmt-cmd-btn underline" data-cmd="underline" title="Subrayado (texto seleccionado)">U</button>
+        <button tabindex="-1" type="button" class="dock-btn !p-1.5 fmt-cmd-btn line-through" data-cmd="strikeThrough" title="Tachado (texto seleccionado)">S</button>
+      </div>
+
+      <!-- Viñetas (Bullets), Lista numerada y Sangría -->
+      <div class="flex items-center gap-0.5 bg-zinc-900/90 border border-zinc-500/40 rounded-full p-0.5">
+        <button tabindex="-1" type="button" class="dock-btn !p-1.5 fmt-cmd-btn" data-cmd="insertUnorderedList" title="Viñetas (Bullets)"><i data-lucide="list" class="w-3.5 h-3.5"></i></button>
+        <button tabindex="-1" type="button" class="dock-btn !p-1.5 fmt-cmd-btn" data-cmd="insertOrderedList" title="Lista numerada"><i data-lucide="list-ordered" class="w-3.5 h-3.5"></i></button>
+        <button tabindex="-1" type="button" class="dock-btn !p-1.5 fmt-cmd-btn" data-cmd="outdent" title="Disminuir sangría"><i data-lucide="outdent" class="w-3.5 h-3.5"></i></button>
+        <button tabindex="-1" type="button" class="dock-btn !p-1.5 fmt-cmd-btn" data-cmd="indent" title="Aumentar sangría"><i data-lucide="indent" class="w-3.5 h-3.5"></i></button>
       </div>
 
       <div class="flex items-center gap-0.5 bg-zinc-900/90 border border-zinc-500/40 rounded-full p-0.5">
@@ -978,7 +1034,7 @@
         <span id="columnsLabel">1 Col</span>
       </button>
 
-      <label class="word-color-picker" title="Color de tinta y trazo">
+      <label id="inkPickerLabel" class="word-color-picker" title="Color de texto seleccionado o trazo">
         <span class="text-xs font-serif font-bold text-zinc-200 border-b-2" id="inkLetterIndicator" style="border-color: #1a2c4e;">A</span>
         <input tabindex="-1" type="color" id="customInkPicker" class="word-color-input" value="#1a2c4e" />
       </label>
@@ -989,10 +1045,15 @@
         <i data-lucide="brush" class="w-4 h-4"></i>
       </button>
 
-      <div id="drawToolsGroup" class="hidden items-center gap-1.5 bg-zinc-900/90 px-2 py-1 rounded-full border border-zinc-500/35">
-        <input tabindex="-1" type="range" id="brushSize" min="1" max="16" value="3" class="w-14 accent-zinc-300 cursor-pointer">
-        <button tabindex="-1" class="dock-btn !p-1.5" id="eraserBtn"><i data-lucide="eraser" class="w-3.5 h-3.5"></i></button>
-        <button tabindex="-1" class="dock-btn !p-1.5 text-red-300" id="clearDrawBtn"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+      <div id="drawToolsGroup" class="hidden items-center gap-1.5 bg-zinc-900/90 px-2.5 py-1 rounded-full border border-zinc-500/35">
+        <input tabindex="-1" type="range" id="brushSize" min="1" max="24" value="3" title="Grosor de trazo o borrador" class="w-14 accent-zinc-300 cursor-pointer">
+        <button tabindex="-1" type="button" class="dock-btn !px-2 !py-1" id="eraserBtn" title="Borrador: pasa sobre el trazo para borrar solo esa parte">
+          <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+          <span>Borrador</span>
+        </button>
+        <button tabindex="-1" type="button" class="dock-btn !p-1.5 text-red-300" id="clearDrawBtn" title="Limpiar todos los dibujos de la página">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        </button>
       </div>
 
       <div class="relative flex items-center">
@@ -1035,6 +1096,7 @@
       </button>
     </div>
 
+    <div id="eraserRingCursor" class="eraser-ring-cursor"></div>
     <div id="toastMsg" class="fixed top-14 left-1/2 -translate-x-1/2 z-[100020] bg-zinc-900/95 text-zinc-100 border border-zinc-500/40 px-4 py-2 rounded-full text-xs shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
   </div>
 
@@ -1376,6 +1438,7 @@
     function createEmptyPage() {
       return {
         text: "",
+        html: "",
         date: getTodayFormatted(),
         align: 'left',
         columns: 1,
@@ -4017,7 +4080,9 @@
           const pIdx = Number(pEl.dataset.pageIndex);
           const ed = pEl.querySelector('.handwriting-editor');
           if (ed && ed !== activeEl && bookState.pages[pIdx]) {
-            ed.innerText = bookState.pages[pIdx].text || '';
+            const pObj = bookState.pages[pIdx];
+            if (pObj.html) ed.innerHTML = pObj.html;
+            else ed.innerText = pObj.text || '';
             fitPageText(ed);
           }
         });
@@ -4560,15 +4625,390 @@
       editor.style.columnCount = count <= 1 ? 'auto' : String(count);
     }
 
+    // Estado de estilo activo para escritura nueva en la posición del cursor
+    let currentTypingStyle = {
+      fontFamily: "'Caveat', cursive",
+      fontSize: 24,
+      color: '#1a2c4e'
+    };
+    let savedEditorRange = null;
+    let savedEditorPageIndex = 0;
+    let savedCharOffsets = null; // { pageIndex, start, end }
+
+    function getActiveEditorElement() {
+      const stage = $('pagesStage');
+      if (!stage) return null;
+      return stage.querySelector(`.book-page[data-page-index="${activePageIndex}"] .handwriting-editor`)
+        || stage.querySelector('.handwriting-editor');
+    }
+
+    function computeCharOffsets(editor, range) {
+      if (!editor || !range || !editor.contains(range.commonAncestorContainer)) return null;
+      try {
+        const preStart = range.cloneRange();
+        preStart.selectNodeContents(editor);
+        preStart.setEnd(range.startContainer, range.startOffset);
+        const start = preStart.toString().length;
+
+        const preEnd = range.cloneRange();
+        preEnd.selectNodeContents(editor);
+        preEnd.setEnd(range.endContainer, range.endOffset);
+        const end = preEnd.toString().length;
+
+        const pIdx = Number(editor.closest('.book-page')?.dataset.pageIndex ?? activePageIndex);
+        return { pageIndex: pIdx, start, end };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function buildRangeFromCharOffsets(editor, start, end) {
+      if (!editor) return null;
+      const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, null);
+      let curPos = 0;
+      let startNode = null, startNodeOffset = 0;
+      let endNode = null, endNodeOffset = 0;
+      let node;
+      while ((node = walker.nextNode())) {
+        const len = node.nodeValue.length;
+        if (!startNode && curPos + len >= start) {
+          startNode = node;
+          startNodeOffset = Math.max(0, start - curPos);
+        }
+        if (!endNode && curPos + len >= end) {
+          endNode = node;
+          endNodeOffset = Math.max(0, end - curPos);
+          break;
+        }
+        curPos += len;
+      }
+      if (!startNode) return null;
+      if (!endNode) {
+        endNode = startNode;
+        endNodeOffset = startNode.nodeValue.length;
+      }
+      const r = document.createRange();
+      r.setStart(startNode, startNodeOffset);
+      r.setEnd(endNode, endNodeOffset);
+      return r;
+    }
+
+    function saveSelectionIfInsideEditor(editor) {
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
+      const range = sel.getRangeAt(0);
+      const targetEd = editor || (range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+        ? range.commonAncestorContainer.closest('.handwriting-editor')
+        : range.commonAncestorContainer.parentElement?.closest('.handwriting-editor'));
+      if (targetEd && targetEd.contains(range.commonAncestorContainer)) {
+        savedEditorRange = range.cloneRange();
+        const pIdx = Number(targetEd.closest('.book-page')?.dataset.pageIndex);
+        if (Number.isFinite(pIdx)) {
+          activePageIndex = pIdx;
+          savedEditorPageIndex = pIdx;
+        }
+        const offsets = computeCharOffsets(targetEd, range);
+        if (offsets) savedCharOffsets = offsets;
+      }
+    }
+
+    // Guardar selección en tiempo real antes de abrir el selector de color o el selector de fuentes
+    document.addEventListener('selectionchange', () => {
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
+      const range = sel.getRangeAt(0);
+      const containerEl = range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+        ? range.commonAncestorContainer
+        : range.commonAncestorContainer.parentElement;
+      const ed = containerEl?.closest?.('.handwriting-editor');
+      if (ed) {
+        savedEditorRange = range.cloneRange();
+        const pIdx = Number(ed.closest('.book-page')?.dataset.pageIndex);
+        if (Number.isFinite(pIdx)) {
+          activePageIndex = pIdx;
+          savedEditorPageIndex = pIdx;
+        }
+        const offsets = computeCharOffsets(ed, range);
+        if (offsets) savedCharOffsets = offsets;
+        syncToolbarWithActivePage();
+      }
+    });
+
+    function restoreSelectionToEditor(editor) {
+      if (!editor) return null;
+      editor.focus();
+      const sel = window.getSelection();
+
+      // 1. Reconstruir primero desde offsets de caracteres (inmune a pérdida de foco de input[type=color])
+      const pIdx = Number(editor.closest('.book-page')?.dataset.pageIndex ?? activePageIndex);
+      if (savedCharOffsets && savedCharOffsets.pageIndex === pIdx) {
+        const rebuilt = buildRangeFromCharOffsets(editor, savedCharOffsets.start, savedCharOffsets.end);
+        if (rebuilt) {
+          sel.removeAllRanges();
+          sel.addRange(rebuilt);
+          savedEditorRange = rebuilt.cloneRange();
+          return rebuilt;
+        }
+      }
+
+      // 2. Respaldo por Range guardado
+      if (savedEditorRange && editor.contains(savedEditorRange.commonAncestorContainer)) {
+        sel.removeAllRanges();
+        sel.addRange(savedEditorRange);
+        return savedEditorRange;
+      }
+
+      if (sel && sel.rangeCount > 0) {
+        const r = sel.getRangeAt(0);
+        if (editor.contains(r.commonAncestorContainer)) return r;
+      }
+      const r = document.createRange();
+      r.selectNodeContents(editor);
+      r.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(r);
+      return r;
+    }
+
+    function normalizeRgbToHex(colorStr) {
+      if (!colorStr) return '#1a2c4e';
+      const s = String(colorStr).trim();
+      if (s.startsWith('#')) {
+        if (s.length === 4) return '#' + s[1]+s[1]+s[2]+s[2]+s[3]+s[3];
+        return s.slice(0, 7);
+      }
+      const m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+      if (!m) return '#1a2c4e';
+      const hex = n => Number(n).toString(16).padStart(2, '0');
+      return `#${hex(m[1])}${hex(m[2])}${hex(m[3])}`;
+    }
+
+    function applyFormatCommand(cmd) {
+      if (!bookState || bookState.readOnly) return;
+      const editor = getActiveEditorElement();
+      if (!editor) return;
+      restoreSelectionToEditor(editor);
+      try {
+        document.execCommand('styleWithCSS', false, true);
+        document.execCommand(cmd, false, null);
+      } catch (e) {}
+      saveSelectionIfInsideEditor(editor);
+      const pIdx = Number(editor.closest('.book-page')?.dataset.pageIndex ?? activePageIndex);
+      if (bookState.pages[pIdx]) {
+        bookState.pages[pIdx].html = editor.innerHTML;
+        bookState.pages[pIdx].text = editor.innerText.replace(/\u200B/g, '');
+      }
+      fitPageText(editor);
+      syncToolbarWithActivePage();
+      triggerAutoSave();
+    }
+
+    let isPickingColor = false;
+    let capturedRangeForColor = null;
+    let activeColorTargetSpan = null;
+    let pendingCursorColor = null;
+
+    function cloneValidEditorRange() {
+      const editor = getActiveEditorElement();
+      if (!editor) return null;
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount > 0) {
+        const r = sel.getRangeAt(0);
+        if (editor.contains(r.commonAncestorContainer)) {
+          return r.cloneRange();
+        }
+      }
+      if (savedEditorRange && editor.contains(savedEditorRange.commonAncestorContainer)) {
+        return savedEditorRange.cloneRange();
+      }
+      if (savedCharOffsets && savedCharOffsets.pageIndex === activePageIndex) {
+        const rebuilt = buildRangeFromCharOffsets(editor, savedCharOffsets.start, savedCharOffsets.end);
+        if (rebuilt) return rebuilt;
+      }
+      return null;
+    }
+
+    function unwrapColorInFragmentOrElement(rootNode) {
+      if (!rootNode) return;
+      const nodes = rootNode.querySelectorAll ? Array.from(rootNode.querySelectorAll('span, font')) : [];
+      nodes.forEach(el => {
+        if (el.style) el.style.color = '';
+        if (el.removeAttribute) el.removeAttribute('color');
+        // Si el span quedó sin estilos ni atributos relevantes, desenrollar su contenido
+        const styleAttr = (el.getAttribute('style') || '').replace(/color\s*:\s*[^;]+;?/gi, '').trim();
+        if (styleAttr) {
+          el.setAttribute('style', styleAttr);
+        } else if (el.tagName === 'SPAN') {
+          el.removeAttribute('style');
+        }
+        if (el.tagName === 'SPAN' && !el.getAttribute('style') && !el.id && !el.className) {
+          while (el.firstChild) el.parentNode.insertBefore(el.firstChild, el);
+          el.remove();
+        }
+      });
+    }
+
+    function setPickingVisualHighlight(spanEl, active) {
+      document.querySelectorAll('.handwriting-editor span.color-picking-active').forEach(el => {
+        el.classList.remove('color-picking-active');
+      });
+      if (spanEl && spanEl.isConnected && active) {
+        spanEl.classList.add('color-picking-active');
+      }
+    }
+
+    function reselectSpanInEditor(editor, spanEl) {
+      if (!editor || !spanEl || !spanEl.isConnected) return null;
+      const newRange = document.createRange();
+      newRange.selectNodeContents(spanEl);
+      savedEditorRange = newRange.cloneRange();
+      capturedRangeForColor = newRange.cloneRange();
+      const offsets = computeCharOffsets(editor, newRange);
+      if (offsets) savedCharOffsets = offsets;
+      try {
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(newRange);
+      } catch (_) {}
+      return newRange;
+    }
+
+    function applyColorToRangeCleanly(editor, targetRange, hexColor) {
+      if (!editor || !targetRange || !hexColor) return null;
+
+      // Si ya tenemos un span creado para esta sesión de selección de color, solo actualizamos su color en vivo
+      if (activeColorTargetSpan && activeColorTargetSpan.isConnected && editor.contains(activeColorTargetSpan)) {
+        activeColorTargetSpan.style.color = hexColor;
+        setPickingVisualHighlight(activeColorTargetSpan, true);
+        reselectSpanInEditor(editor, activeColorTargetSpan);
+
+        const pIdx = Number(editor.closest('.book-page')?.dataset.pageIndex ?? activePageIndex);
+        if (bookState && bookState.pages[pIdx]) {
+          // Guardar HTML limpio sin clase temporal de resaltado
+          const clone = editor.cloneNode(true);
+          clone.querySelectorAll('span.color-picking-active').forEach(el => el.classList.remove('color-picking-active'));
+          bookState.pages[pIdx].html = clone.innerHTML;
+          bookState.pages[pIdx].text = editor.innerText.replace(/\u200B/g, '');
+        }
+        triggerAutoSave();
+        return activeColorTargetSpan;
+      }
+
+      const range = targetRange.cloneRange();
+      const fragment = range.extractContents();
+      unwrapColorInFragmentOrElement(fragment);
+
+      const span = document.createElement('span');
+      span.style.color = hexColor;
+      span.appendChild(fragment);
+
+      range.insertNode(span);
+      activeColorTargetSpan = span;
+      setPickingVisualHighlight(span, true);
+      reselectSpanInEditor(editor, span);
+
+      const pIdx = Number(editor.closest('.book-page')?.dataset.pageIndex ?? activePageIndex);
+      if (bookState && bookState.pages[pIdx]) {
+        const clone = editor.cloneNode(true);
+        clone.querySelectorAll('span.color-picking-active').forEach(el => el.classList.remove('color-picking-active'));
+        bookState.pages[pIdx].html = clone.innerHTML;
+        bookState.pages[pIdx].text = editor.innerText.replace(/\u200B/g, '');
+      }
+      triggerAutoSave();
+      return span;
+    }
+
+    // Aplica fuente, tamaño o color SOLO a la selección actual (letra, palabra o frase)
+    // o prepara el estilo para lo que se escriba a continuación en la fila/cursor.
+    function applyRichStyleToSelectionOrCursor(stylePatch) {
+      if (!bookState || bookState.readOnly) return;
+      Object.assign(currentTypingStyle, stylePatch);
+
+      const editor = getActiveEditorElement();
+      if (!editor) return;
+
+      const range = (isPickingColor && capturedRangeForColor)
+        ? capturedRangeForColor.cloneRange()
+        : restoreSelectionToEditor(editor);
+      if (!range) return;
+
+      if (!range.collapsed) {
+        if (stylePatch.color !== undefined && Object.keys(stylePatch).length === 1) {
+          applyColorToRangeCleanly(editor, range, stylePatch.color);
+          return;
+        }
+
+        const cssPropMap = {
+          fontFamily: 'fontFamily',
+          fontSize: 'fontSize',
+          color: 'color'
+        };
+        const fragment = range.extractContents();
+        fragment.querySelectorAll('span, font').forEach(sp => {
+          Object.keys(stylePatch).forEach(k => {
+            if (sp.style) sp.style[cssPropMap[k]] = '';
+            if (k === 'color' && sp.removeAttribute) sp.removeAttribute('color');
+            if (k === 'fontFamily' && sp.removeAttribute) sp.removeAttribute('face');
+          });
+        });
+
+        const wrapper = document.createElement('span');
+        if (stylePatch.fontFamily !== undefined) wrapper.style.fontFamily = stylePatch.fontFamily;
+        if (stylePatch.fontSize !== undefined) wrapper.style.fontSize = `${stylePatch.fontSize}px`;
+        if (stylePatch.color !== undefined) wrapper.style.color = stylePatch.color;
+
+        wrapper.appendChild(fragment);
+        range.insertNode(wrapper);
+
+        const sel = window.getSelection();
+        const newRange = document.createRange();
+        newRange.selectNodeContents(wrapper);
+        sel.removeAllRanges();
+        sel.addRange(newRange);
+        savedEditorRange = newRange.cloneRange();
+        const updatedOffsets = computeCharOffsets(editor, newRange);
+        if (updatedOffsets) savedCharOffsets = updatedOffsets;
+      } else {
+        // Cursor colapsado en una fila: registrar color pendiente para lo que se escriba en esta fila
+        if (stylePatch.color !== undefined) {
+          pendingCursorColor = stylePatch.color;
+          activeColorTargetSpan = null;
+        }
+        const typingSpan = document.createElement('span');
+        typingSpan.style.fontFamily = currentTypingStyle.fontFamily;
+        typingSpan.style.fontSize = `${currentTypingStyle.fontSize}px`;
+        typingSpan.style.color = currentTypingStyle.color;
+        const zwsp = document.createTextNode('\u200B');
+        typingSpan.appendChild(zwsp);
+
+        range.insertNode(typingSpan);
+
+        const sel = window.getSelection();
+        const caretRange = document.createRange();
+        caretRange.setStart(zwsp, 1);
+        caretRange.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(caretRange);
+        savedEditorRange = caretRange.cloneRange();
+      }
+
+      const pIdx = Number(editor.closest('.book-page')?.dataset.pageIndex ?? activePageIndex);
+      if (bookState.pages[pIdx]) {
+        bookState.pages[pIdx].html = editor.innerHTML;
+        bookState.pages[pIdx].text = editor.innerText.replace(/\u200B/g, '');
+      }
+      fitPageText(editor);
+      triggerAutoSave();
+    }
+
     function fitPageText(editor) {
       if (!editor || !bookState) return;
-      const baseSize = Number(bookState.fontSize) || 24;
-      editor.style.fontSize = `${baseSize}px`;
+      editor.style.zoom = '1';
       if (editor.scrollHeight <= editor.clientHeight + 2 && editor.scrollWidth <= editor.clientWidth + 2) return;
-      let cur = baseSize;
-      while (cur > 9 && (editor.scrollHeight > editor.clientHeight + 2 || editor.scrollWidth > editor.clientWidth + 2)) {
-        cur -= 0.5;
-        editor.style.fontSize = `${cur}px`;
+      let scale = 0.98;
+      while (scale > 0.45 && (editor.scrollHeight > editor.clientHeight + 2 || editor.scrollWidth > editor.clientWidth + 2)) {
+        editor.style.zoom = String(scale);
+        scale -= 0.02;
       }
     }
 
@@ -4586,6 +5026,17 @@
       $('stackRight').style.width = `${Math.max(3, Math.round((1 - ratio) * maxStack))}px`;
     }
 
+    const FONT_OPTION_MATCHERS = [
+      { key: 'Indie Flower', val: "'Indie Flower', cursive" },
+      { key: 'Shadows Into Light', val: "'Shadows Into Light', cursive" },
+      { key: 'Dancing Script', val: "'Dancing Script', cursive" },
+      { key: 'Inter', val: "'Inter', sans-serif" },
+      { key: 'Merriweather', val: "'Merriweather', serif" },
+      { key: 'Montserrat', val: "'Montserrat', sans-serif" },
+      { key: 'JetBrains Mono', val: "'JetBrains Mono', monospace" },
+      { key: 'Caveat', val: "'Caveat', cursive" }
+    ];
+
     function syncToolbarWithActivePage() {
       if (!bookState) return;
       const page = bookState.pages[activePageIndex];
@@ -4593,6 +5044,47 @@
       document.querySelectorAll('.align-btn').forEach(b => b.classList.toggle('active', b.dataset.align === (page.align || 'left')));
       const cols = page.columns || 1;
       $('columnsLabel').textContent = `${cols} Col${cols > 1 ? 's' : ''}`;
+
+      // Actualizar estado activo de botones de formato (Negrita, Cursiva, Subrayado, Tachado, Viñetas)
+      document.querySelectorAll('.fmt-cmd-btn').forEach(btn => {
+        const cmd = btn.dataset.cmd;
+        if (!cmd || cmd === 'indent' || cmd === 'outdent') return;
+        try {
+          btn.classList.toggle('active', document.queryCommandState(cmd));
+        } catch (_) {}
+      });
+
+      const editor = getActiveEditorElement();
+      const sel = window.getSelection();
+      if (editor && sel && sel.rangeCount > 0) {
+        const range = sel.getRangeAt(0);
+        if (editor.contains(range.commonAncestorContainer)) {
+          const node = range.startContainer.nodeType === Node.TEXT_NODE
+            ? range.startContainer.parentElement
+            : range.startContainer;
+          if (node && editor.contains(node)) {
+            const cs = window.getComputedStyle(node);
+            const px = Math.round(parseFloat(cs.fontSize)) || currentTypingStyle.fontSize || 24;
+            const hex = normalizeRgbToHex(cs.color);
+            const ffRaw = cs.fontFamily || '';
+            let matchedFont = currentTypingStyle.fontFamily;
+            for (const item of FONT_OPTION_MATCHERS) {
+              if (ffRaw.includes(item.key)) {
+                matchedFont = item.val;
+                break;
+              }
+            }
+
+            currentTypingStyle = { fontFamily: matchedFont, fontSize: px, color: isPickingColor ? $('customInkPicker').value : hex };
+            $('fontSelector').value = matchedFont;
+            $('fontSizeLabel').textContent = px;
+            if (!isPickingColor) {
+              $('customInkPicker').value = hex;
+              $('inkLetterIndicator').style.borderColor = hex;
+            }
+          }
+        }
+      }
     }
 
     function buildPageElement(pageIndex, sideClass) {
@@ -4634,18 +5126,48 @@
       editor.className = `handwriting-editor ${bookState.showLines ? 'paper-ruled' : ''}`;
       editor.contentEditable = readOnly ? 'false' : 'true';
       editor.spellcheck = false;
-      editor.innerText = pageData.text || '';
+      if (pageData.html) {
+        editor.innerHTML = pageData.html;
+      } else {
+        editor.innerText = pageData.text || '';
+      }
       editor.style.textAlign = pageData.align || 'left';
       applyEditorColumnsStyle(editor, pageData.columns || 1);
 
       if (!readOnly) {
         editor.addEventListener('focus', () => {
           activePageIndex = pageIndex;
+          saveSelectionIfInsideEditor(editor);
+          syncToolbarWithActivePage();
+        });
+        editor.addEventListener('keyup', () => {
+          activePageIndex = pageIndex;
+          saveSelectionIfInsideEditor(editor);
+          syncToolbarWithActivePage();
+        });
+        editor.addEventListener('mouseup', () => {
+          activePageIndex = pageIndex;
+          saveSelectionIfInsideEditor(editor);
           syncToolbarWithActivePage();
         });
         editor.addEventListener('input', () => {
           activePageIndex = pageIndex;
-          bookState.pages[pageIndex].text = editor.innerText;
+          if (pendingCursorColor) {
+            const sel = window.getSelection();
+            if (sel && sel.rangeCount > 0) {
+              const r = sel.getRangeAt(0);
+              const node = r.startContainer.nodeType === Node.TEXT_NODE
+                ? r.startContainer.parentElement
+                : r.startContainer;
+              const existingSpan = node?.closest?.('span');
+              if (existingSpan && editor.contains(existingSpan)) {
+                existingSpan.style.color = pendingCursorColor;
+              }
+            }
+          }
+          saveSelectionIfInsideEditor(editor);
+          bookState.pages[pageIndex].html = editor.innerHTML;
+          bookState.pages[pageIndex].text = editor.innerText.replace(/\u200B/g, '');
           fitPageText(editor);
           triggerAutoSave();
         });
@@ -4653,7 +5175,7 @@
       pageEl.appendChild(editor);
 
       const canvas = document.createElement('canvas');
-      canvas.className = `drawing-canvas ${drawMode && !readOnly ? 'active-draw' : ''}`;
+      canvas.className = `drawing-canvas ${drawMode && !readOnly ? 'active-draw' : ''} ${eraserMode ? 'eraser-cursor' : ''}`;
       pageEl.appendChild(canvas);
       setupDrawingCanvas(canvas, pageIndex, readOnly);
 
@@ -4821,6 +5343,21 @@
     bindDoubleTapEdge($('edgeLeft'), 'prev');
     bindDoubleTapEdge($('edgeRight'), 'next');
 
+    function updateEraserRing(clientX, clientY, visible) {
+      const ring = $('eraserRingCursor');
+      if (!ring) return;
+      if (!visible || !drawMode || !eraserMode) {
+        ring.style.display = 'none';
+        return;
+      }
+      const diameter = Math.max(12, brushThickness * 5);
+      ring.style.width = `${diameter}px`;
+      ring.style.height = `${diameter}px`;
+      ring.style.left = `${clientX}px`;
+      ring.style.top = `${clientY}px`;
+      ring.style.display = 'block';
+    }
+
     function setupDrawingCanvas(canvas, pageIndex, readOnly) {
       const ctx = canvas.getContext('2d');
       let isDrawing = false, points = [];
@@ -4843,6 +5380,9 @@
 
       if (readOnly) return;
 
+      canvas.addEventListener('pointerenter', e => updateEraserRing(e.clientX, e.clientY, true));
+      canvas.addEventListener('pointerleave', () => updateEraserRing(0, 0, false));
+
       canvas.addEventListener('pointerdown', e => {
         if (!drawMode) return;
         e.stopPropagation();
@@ -4850,29 +5390,62 @@
         isDrawing = true;
         canvas.setPointerCapture(e.pointerId);
         const rect = canvas.getBoundingClientRect();
-        points = [{ x: e.clientX - rect.left, y: e.clientY - rect.top }];
+        const pt = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        points = [pt];
+
+        // Borrar o marcar inmediatamente desde el primer toque sin necesidad de arrastrar lejos
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (eraserMode) {
+          ctx.globalCompositeOperation = 'destination-out';
+          const radius = Math.max(6, (brushThickness * 5) / 2);
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.fillStyle = bookState.inkColor;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, Math.max(1, brushThickness / 2), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        updateEraserRing(e.clientX, e.clientY, true);
       });
 
       canvas.addEventListener('pointermove', e => {
+        updateEraserRing(e.clientX, e.clientY, true);
         if (!isDrawing || !drawMode) return;
         const rect = canvas.getBoundingClientRect();
-        points.push({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        const cur = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        const prev = points[points.length - 1];
+        points.push(cur);
+
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
         if (eraserMode) {
           ctx.globalCompositeOperation = 'destination-out';
-          ctx.lineWidth = brushThickness * 4;
+          ctx.lineWidth = Math.max(12, brushThickness * 5);
+          ctx.beginPath();
+          ctx.moveTo(prev.x, prev.y);
+          ctx.lineTo(cur.x, cur.y);
+          ctx.stroke();
         } else {
           ctx.globalCompositeOperation = 'source-over';
           ctx.strokeStyle = bookState.inkColor;
           ctx.lineWidth = brushThickness;
-        }
-        if (points.length >= 3) {
-          const l = points.length;
-          const p1 = points[l - 3], p2 = points[l - 2], p3 = points[l - 1];
-          ctx.beginPath();
-          ctx.moveTo((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
-          ctx.quadraticCurveTo(p2.x, p2.y, (p2.x + p3.x) / 2, (p2.y + p3.y) / 2);
-          ctx.stroke();
+          if (points.length >= 3) {
+            const l = points.length;
+            const p1 = points[l - 3], p2 = points[l - 2], p3 = points[l - 1];
+            ctx.beginPath();
+            ctx.moveTo((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+            ctx.quadraticCurveTo(p2.x, p2.y, (p2.x + p3.x) / 2, (p2.y + p3.y) / 2);
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(prev.x, prev.y);
+            ctx.lineTo(cur.x, cur.y);
+            ctx.stroke();
+          }
         }
       });
 
@@ -5052,13 +5625,17 @@
 
     function applyBookVisualSettings() {
       if (!bookState) return;
-      document.documentElement.style.setProperty('--current-font', bookState.fontFamily || "'Caveat', cursive");
-      document.documentElement.style.setProperty('--current-font-size', `${bookState.fontSize || 24}px`);
-      document.documentElement.style.setProperty('--current-ink', bookState.inkColor || '#1a2c4e');
-      $('fontSelector').value = bookState.fontFamily || "'Caveat', cursive";
-      $('fontSizeLabel').textContent = bookState.fontSize || 24;
-      $('customInkPicker').value = bookState.inkColor || '#1a2c4e';
-      $('inkLetterIndicator').style.borderColor = bookState.inkColor || '#1a2c4e';
+      const baseFont = bookState.fontFamily || "'Caveat', cursive";
+      const baseSize = Number(bookState.fontSize) || 24;
+      const baseInk = bookState.inkColor || '#1a2c4e';
+      document.documentElement.style.setProperty('--current-font', baseFont);
+      document.documentElement.style.setProperty('--current-font-size', `${baseSize}px`);
+      document.documentElement.style.setProperty('--current-ink', baseInk);
+      currentTypingStyle = { fontFamily: baseFont, fontSize: baseSize, color: baseInk };
+      $('fontSelector').value = baseFont;
+      $('fontSizeLabel').textContent = baseSize;
+      $('customInkPicker').value = baseInk;
+      $('inkLetterIndicator').style.borderColor = baseInk;
       $('coverTitleText').textContent = bookState.coverTitle || 'NOIR';
       $('toggleLinesBtn').classList.toggle('active', Boolean(bookState.showLines));
       fitAllVisiblePages();
@@ -5075,6 +5652,13 @@
     };
     document.addEventListener('click', e => {
       if (!e.target.closest('#estucheWrapper')) closeEstucheDropdown();
+      if (!e.target.closest('#inkPickerLabel') && !e.target.closest('#customInkPicker')) {
+        if (activeColorTargetSpan && !isPickingColor) {
+          setPickingVisualHighlight(null, false);
+          activeColorTargetSpan = null;
+          capturedRangeForColor = null;
+        }
+      }
     });
 
     $('topLibraryBtn').onclick = showLibraryView;
@@ -5373,24 +5957,47 @@
       closeEstucheDropdown();
     };
 
+    // Guardar la selección exacta del editor antes de abrir cualquier control de la barra
+    ['fontDecBtn', 'fontIncBtn'].forEach(btnId => {
+      $(btnId).addEventListener('pointerdown', e => {
+        saveSelectionIfInsideEditor();
+        e.preventDefault();
+      });
+    });
+
+    document.querySelectorAll('.fmt-cmd-btn').forEach(btn => {
+      btn.addEventListener('pointerdown', e => {
+        saveSelectionIfInsideEditor();
+        e.preventDefault();
+      });
+      btn.onclick = () => {
+        applyFormatCommand(btn.dataset.cmd);
+      };
+    });
+
+    $('fontSelector').addEventListener('pointerdown', () => {
+      saveSelectionIfInsideEditor();
+    });
+    $('fontSelector').addEventListener('focus', () => {
+      saveSelectionIfInsideEditor();
+    });
     $('fontSelector').onchange = e => {
-      if (!bookState) return;
-      bookState.fontFamily = e.target.value;
-      applyBookVisualSettings();
-      triggerAutoSave();
+      if (!bookState || bookState.readOnly) return;
+      const val = e.target.value;
+      applyRichStyleToSelectionOrCursor({ fontFamily: val });
     };
 
     $('fontDecBtn').onclick = () => {
-      if (!bookState) return;
-      bookState.fontSize = Math.max(12, (bookState.fontSize || 24) - 2);
-      applyBookVisualSettings();
-      triggerAutoSave();
+      if (!bookState || bookState.readOnly) return;
+      const nextSize = Math.max(10, (Number(currentTypingStyle.fontSize) || 24) - 2);
+      $('fontSizeLabel').textContent = nextSize;
+      applyRichStyleToSelectionOrCursor({ fontSize: nextSize });
     };
     $('fontIncBtn').onclick = () => {
-      if (!bookState) return;
-      bookState.fontSize = Math.min(44, (bookState.fontSize || 24) + 2);
-      applyBookVisualSettings();
-      triggerAutoSave();
+      if (!bookState || bookState.readOnly) return;
+      const nextSize = Math.min(72, (Number(currentTypingStyle.fontSize) || 24) + 2);
+      $('fontSizeLabel').textContent = nextSize;
+      applyRichStyleToSelectionOrCursor({ fontSize: nextSize });
     };
 
     document.querySelectorAll('.align-btn').forEach(btn => {
@@ -5416,27 +6023,105 @@
       triggerAutoSave();
     };
 
-    $('customInkPicker').oninput = e => {
-      if (!bookState) return;
-      bookState.inkColor = e.target.value;
-      applyBookVisualSettings();
+    // Capturar el rango exacto antes de que el <input type="color"> abra el diálogo del sistema
+    const captureSelectionBeforeColorDialog = () => {
+      isPickingColor = true;
+      activeColorTargetSpan = null;
+      const r = cloneValidEditorRange();
+      if (r) {
+        capturedRangeForColor = r.cloneRange();
+        savedEditorRange = r.cloneRange();
+      }
+    };
+
+    $('inkPickerLabel').addEventListener('pointerdown', captureSelectionBeforeColorDialog);
+    $('inkPickerLabel').addEventListener('mousedown', captureSelectionBeforeColorDialog);
+    $('customInkPicker').addEventListener('pointerdown', captureSelectionBeforeColorDialog);
+    $('customInkPicker').addEventListener('mousedown', captureSelectionBeforeColorDialog);
+    $('customInkPicker').addEventListener('click', captureSelectionBeforeColorDialog);
+
+    const finishColorPickingSession = () => {
+      const ed = getActiveEditorElement();
+      const sp = activeColorTargetSpan;
+      setPickingVisualHighlight(null, false);
+      if (ed && sp && sp.isConnected) {
+        reselectSpanInEditor(ed, sp);
+        try { ed.focus(); } catch (_) {}
+      }
+      setTimeout(() => {
+        isPickingColor = false;
+      }, 120);
+    };
+
+    $('customInkPicker').addEventListener('change', finishColorPickingSession);
+    $('customInkPicker').addEventListener('blur', finishColorPickingSession);
+
+    const handleColorChosen = e => {
+      if (!bookState || bookState.readOnly) return;
+      const col = e.target.value;
+      $('customInkPicker').value = col;
+      $('inkLetterIndicator').style.borderColor = col;
       eraserMode = false;
       $('eraserBtn').classList.remove('active');
-      triggerAutoSave();
+      document.querySelectorAll('.drawing-canvas').forEach(c => c.classList.remove('eraser-cursor'));
+      updateEraserRing(0, 0, false);
+
+      if (drawMode) {
+        bookState.inkColor = col;
+        triggerAutoSave();
+      } else {
+        if (!capturedRangeForColor) {
+          const fallback = cloneValidEditorRange();
+          if (fallback) capturedRangeForColor = fallback.cloneRange();
+        }
+        applyRichStyleToSelectionOrCursor({ color: col });
+      }
     };
+    $('customInkPicker').addEventListener('input', handleColorChosen);
+    $('customInkPicker').addEventListener('change', handleColorChosen);
 
     $('drawToggleBtn').onclick = () => {
       drawMode = !drawMode;
+      if (!drawMode) {
+        eraserMode = false;
+        $('eraserBtn').classList.remove('active');
+        updateEraserRing(0, 0, false);
+      }
       $('drawToggleBtn').classList.toggle('active', drawMode);
       $('drawToolsGroup').classList.toggle('hidden', !drawMode);
       $('drawToolsGroup').classList.toggle('flex', drawMode);
-      document.querySelectorAll('.drawing-canvas').forEach(c => c.classList.toggle('active-draw', drawMode));
+      document.querySelectorAll('.drawing-canvas').forEach(c => {
+        c.classList.toggle('active-draw', drawMode);
+        c.classList.toggle('eraser-cursor', drawMode && eraserMode);
+      });
+      if (drawMode) {
+        showToast('Modo dibujo activo · Usa "Borrador" para borrar partes del trazo');
+      }
     };
 
     $('brushSize').oninput = e => { brushThickness = parseInt(e.target.value, 10); };
-    $('eraserBtn').onclick = e => { eraserMode = !eraserMode; e.currentTarget.classList.toggle('active', eraserMode); };
-    $('clearDrawBtn').onclick = () => {
+
+    $('eraserBtn').onclick = e => {
+      eraserMode = !eraserMode;
+      e.currentTarget.classList.toggle('active', eraserMode);
+      document.querySelectorAll('.drawing-canvas').forEach(c => c.classList.toggle('eraser-cursor', drawMode && eraserMode));
+      if (!eraserMode) {
+        updateEraserRing(0, 0, false);
+      } else {
+        showToast('Borrador activo: pasa sobre el trazo para borrar la parte deseada');
+      }
+    };
+
+    $('clearDrawBtn').onclick = async () => {
       if (!bookState || bookState.readOnly) return;
+      const ok = await customConfirm(
+        'Limpiar toda la página',
+        '¿Deseas borrar TODOS los dibujos de esta página? Si solo quieres borrar una parte, usa el botón "Borrador".',
+        true,
+        'Borrar todo',
+        'Cancelar'
+      );
+      if (!ok) return;
       bookState.pages[activePageIndex].drawingDataUrl = null;
       renderSpread();
       triggerAutoSave();
