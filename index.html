@@ -29,7 +29,6 @@
       --current-ink: #1a2c4e;
       --current-font-size: 24px;
 
-      /* Tema Claro por defecto */
       --font: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
       --bg: #f5f5f7;
       --bg-elev: #ffffff;
@@ -139,7 +138,7 @@
     @keyframes introNameFade { 0% { opacity: 0; transform: scale(.9) translateY(10px); } 100% { opacity: 1; transform: none; } }
 
     /* =====================================================================
-       ESCRITORIO DE MADERA (ADAPTABLE A CLARO Y OSCURO)
+       ESCRITORIO DE MADERA
        ===================================================================== */
     .wooden-desk {
       position: fixed;
@@ -170,7 +169,7 @@
     }
 
     /* =====================================================================
-       SELECTOR DE PERFIL IDÉNTICO A MESSENGER (UN SOLO PERFIL A LA VEZ)
+       SELECTOR DE PERFIL (UN SOLO PERFIL A LA VEZ)
        ===================================================================== */
     .role-gate-overlay {
       position: fixed; inset: 0; z-index: 88;
@@ -238,7 +237,7 @@
     .card-enter-btn { width: 100%; height: 44px; border-radius: 14px; font-size: 14.5px; font-weight: 600; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 
     /* =====================================================================
-       BIBLIOTECA HIPERREALISTA (PANTALLA INICIAL POR DEFAULT TRAS ACCESO)
+       BIBLIOTECA HIPERREALISTA
        ===================================================================== */
     .library-view {
       position: fixed;
@@ -325,8 +324,8 @@
 
     .spine-book-card {
       position: relative;
-      width: 100px;
-      height: 200px;
+      width: 104px;
+      height: 204px;
       border-radius: 4px 7px 7px 4px;
       cursor: pointer;
       display: flex;
@@ -337,6 +336,7 @@
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
       box-shadow: inset 4px 0 7px rgba(255, 255, 255, 0.14), inset -4px 0 8px rgba(0, 0, 0, 0.75), 4px 8px 16px rgba(0, 0, 0, 0.55);
       border: 1px solid rgba(255, 255, 255, 0.14);
+      opacity: 1 !important;
     }
 
     .spine-book-card:hover {
@@ -360,7 +360,7 @@
       font-size: 12px;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      max-height: 125px;
+      max-height: 118px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -374,34 +374,45 @@
       font-size: 9px;
       padding: 2px 6px;
       border-radius: 999px;
-      background: rgba(0, 0, 0, 0.55);
-      color: #d4d4d8;
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(0, 0, 0, 0.6);
+      color: #e4e4e7;
+      border: 1px solid rgba(255, 255, 255, 0.18);
       pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
     }
 
-    .spine-delete-btn {
+    .spine-actions-top {
       position: absolute;
-      top: -8px;
-      right: -8px;
-      width: 22px;
-      height: 22px;
+      top: -9px;
+      left: -6px;
+      right: -6px;
+      display: flex;
+      justify-content: space-between;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 12;
+      pointer-events: none;
+    }
+    .spine-book-card:hover .spine-actions-top { opacity: 1; }
+
+    .spine-mini-btn {
+      width: 24px;
+      height: 24px;
       border-radius: 9999px;
-      background: #dc2626;
       color: #ffffff;
       border: 1.5px solid #fafafa;
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
-      opacity: 0;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      z-index: 10;
       cursor: pointer;
+      pointer-events: auto;
       box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
+      transition: transform 0.15s ease;
     }
-    .spine-book-card:hover .spine-delete-btn { opacity: 1; }
+    .spine-mini-btn:hover { transform: scale(1.12); }
 
     /* =====================================================================
        LIBRO HIPERREALISTA ABIERTO Y CERRADO
@@ -589,7 +600,7 @@
     .dock-toggle-pill:hover { background: var(--bg-sunk); }
 
     .estuche-dropdown {
-      position: absolute; top: calc(100% + 8px); right: 0; width: 274px;
+      position: absolute; top: calc(100% + 8px); right: 0; width: 278px;
       background: var(--bg-elev); backdrop-filter: blur(16px);
       border: 1px solid var(--line-2); border-radius: 16px;
       padding: 12px; box-shadow: var(--shadow-lg);
@@ -626,7 +637,7 @@
     .word-color-input::-webkit-color-swatch { border: 2px solid #e4e4e7; border-radius: 50%; }
 
     /* =====================================================================
-       MODALES APPLE UI (CONFIGURACIÓN, COMPARTIR PIN, DIÁLOGOS Y ESCÁNER FACIAL)
+       MODALES APPLE UI (CONFIGURACIÓN, COMPARTIR PIN, ZOOM FOTO, DIÁLOGOS)
        ===================================================================== */
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 18px; border-radius: 980px; font-size: 13.5px; font-weight: 500; white-space: nowrap; transition: transform .2s, background .2s, opacity .2s; cursor: pointer; border: none; }
     .btn:active { transform: scale(.97); }
@@ -664,10 +675,13 @@
     .form-field input, .form-field select { width: 100%; padding: 10px 14px; border-radius: 11px; border: 1px solid var(--line-2); background: var(--bg-sunk); font-size: 14px; outline: 0; color: var(--text); }
     .form-field input:focus, .form-field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--bg-elev); }
 
-    /* Permitir seleccionar y copiar texto explícitamente en campos y códigos PIN */
-    .selectable-pin, input, textarea { user-select: text !important; -webkit-user-select: text !important; }
+    .selectable-pin, .selectable-pin *, code, input, textarea {
+      user-select: text !important;
+      -webkit-user-select: text !important;
+      cursor: text;
+    }
 
-    .settings-layout { display: grid; grid-template-columns: 190px 1fr; gap: 18px; min-height: 0; height: min(60vh, 520px); }
+    .settings-layout { display: grid; grid-template-columns: 190px 1fr; gap: 18px; min-height: 0; height: min(62vh, 540px); }
     .settings-nav { display: flex; flex-direction: column; gap: 4px; }
     .settings-nav button { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; border: none; background: transparent; color: var(--text-2); font-size: 13.5px; font-weight: 500; cursor: pointer; text-align: left; }
     .settings-nav button:hover, .settings-nav button.active { background: var(--bg-sunk); color: var(--text); font-weight: 600; }
@@ -687,9 +701,9 @@
     .logo-preview-box { width: 46px; height: 46px; border-radius: 10px; background: var(--bg-elev); border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; flex-shrink: 0; }
     .logo-preview-box img { width: 100%; height: 100%; object-fit: contain; }
 
-    .face-profiles-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; max-height: 180px; overflow-y: auto; }
+    .face-profiles-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; max-height: 200px; overflow-y: auto; }
     .face-profile-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--bg-elev); border-radius: 12px; }
-    .face-profile-row img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    .face-profile-row img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex-shrink: 0; cursor: zoom-in; }
 
     .switch { position: relative; display: inline-block; width: 44px; height: 26px; }
     .switch input { opacity: 0; width: 0; height: 0; }
@@ -697,6 +711,23 @@
     .slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 2px; bottom: 2px; background:#fff; transition:.4s; border-radius:50%; }
     input:checked + .slider { background-color: var(--ok); }
     input:checked + .slider:before { transform: translateX(18px); }
+
+    /* Modal de Zoom de Fotografía */
+    .thumb-zoom-overlay {
+      position: fixed; inset: 0; z-index: 100060;
+      background: rgba(0,0,0,.78); backdrop-filter: blur(12px);
+      display: none; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out;
+    }
+    .thumb-zoom-overlay.active { display: flex; }
+    .thumb-zoom-box {
+      background: var(--bg-elev); border: 1px solid var(--line-2); border-radius: var(--r-xl);
+      padding: 18px; box-shadow: var(--shadow-lg); text-align: center;
+      max-width: min(360px, 92vw); cursor: default; animation: modalIn .25s var(--spring);
+    }
+    .thumb-zoom-box img {
+      width: 280px; height: 280px; max-width: 100%; object-fit: cover;
+      border-radius: 18px; display: block; margin: 0 auto 12px;
+    }
 
     /* Escáner facial */
     .face-scan-overlay { display: none; position: fixed; inset: 0; z-index: 100050; background: rgba(4,8,14,.92); backdrop-filter: blur(16px); align-items: center; justify-content: center; flex-direction: column; padding: 20px; }
@@ -717,6 +748,13 @@
 
     .tap-ripple { position: fixed; width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(212, 212, 216, 0.85); background: rgba(212, 212, 216, 0.25); transform: translate(-50%, -50%) scale(0.4); pointer-events: none; z-index: 100; animation: rippleOut 0.55s ease-out forwards; }
     @keyframes rippleOut { to { transform: translate(-50%, -50%) scale(2.1); opacity: 0; } }
+
+    .book-pill-check {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
+      border-radius: 10px; border: 1px solid var(--line-2); background: var(--bg-elev);
+      font-size: 11.5px; cursor: pointer; user-select: none;
+    }
+    .book-pill-check input { accent-color: var(--accent); cursor: pointer; }
 
     @media (max-width: 767px) {
       .book-wrapper { width: 96vw; height: 86vh; }
@@ -746,7 +784,7 @@
   <div class="wooden-desk" id="desk">
 
     <!-- =====================================================================
-         SELECTOR DE PERFIL IDÉNTICO A MESSENGER (UN SOLO PERFIL A LA VEZ)
+         SELECTOR DE PERFIL (UN SOLO PERFIL A LA VEZ)
          ===================================================================== -->
     <div class="role-gate-overlay" id="roleGateOverlay">
       <div class="profile-switcher-bar" id="carouselDots" role="tablist" aria-label="Seleccionar perfil"></div>
@@ -784,7 +822,7 @@
 
         <button tabindex="-1" id="estucheSharePinBtn" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer">
           <i class="fas fa-share-nodes w-4 text-center text-sky-500"></i>
-          <span>Compartir libro (PIN 1 uso)</span>
+          <span>Accesos (1 o varios libros)</span>
         </button>
 
         <button tabindex="-1" id="estucheSettingsBtn" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer">
@@ -826,13 +864,22 @@
           </div>
 
           <form id="createBookForm" class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="libraryMultiAccessBtn"
+              class="bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <i class="fas fa-users-cog"></i>
+              <span>Accesos por libro</span>
+            </button>
+
             <input
               type="text"
               id="newBookTitleInput"
               placeholder="Nombre del nuevo libro..."
               required
               maxlength="42"
-              class="bg-zinc-900 text-zinc-100 text-xs px-3 py-2 rounded-lg border border-zinc-600/60 outline-none focus:border-zinc-300 w-44 sm:w-56"
+              class="bg-zinc-900 text-zinc-100 text-xs px-3 py-2 rounded-lg border border-zinc-600/60 outline-none focus:border-zinc-300 w-44 sm:w-52"
             />
             <input
               type="color"
@@ -977,7 +1024,7 @@
         <i data-lucide="rows-3" class="w-4 h-4"></i>
       </button>
 
-      <button tabindex="-1" class="dock-btn" id="dockSharePinBtn" title="Compartir este libro con PIN de un solo uso">
+      <button tabindex="-1" class="dock-btn" id="dockSharePinBtn" title="Gestionar accesos de este libro">
         <i class="fas fa-share-nodes text-sky-400"></i>
         <span class="hidden sm:inline">Compartir</span>
       </button>
@@ -992,10 +1039,10 @@
   </div>
 
   <!-- =====================================================================
-       MODAL DE CONFIGURACIÓN (APARIENCIA/TEMA, INTRO, ROSTROS ADMIN, SEGURIDAD)
+       MODAL DE CONFIGURACIÓN
        ===================================================================== -->
   <div class="modal-overlay" id="settingsModal">
-    <div class="modal-content" style="max-width: 780px;">
+    <div class="modal-content" style="max-width: 820px;">
       <h2><i class="fas fa-cog"></i> Configuración de NOIR</h2>
       <div class="modal-body-scroll">
         <div class="settings-layout">
@@ -1008,7 +1055,6 @@
           </nav>
 
           <div class="settings-panel-scroll">
-            <!-- APARIENCIA Y TEMA CLARO / OSCURO / AUTOMÁTICO -->
             <div class="settings-section" data-panel="general">
               <h3><i class="fas fa-palette"></i> Apariencia y Tema</h3>
               <div class="settings-row">
@@ -1027,7 +1073,6 @@
               </div>
             </div>
 
-            <!-- MARCA E INTRO -->
             <div class="settings-section hidden" data-panel="branding">
               <h3><i class="fas fa-image"></i> Marca e Intro</h3>
               <div class="settings-row">
@@ -1086,7 +1131,6 @@
               </div>
             </div>
 
-            <!-- ROSTROS DEL ADMINISTRADOR -->
             <div class="settings-section hidden" data-panel="faces">
               <h3><i class="fas fa-user-shield"></i> Rostros autorizados (Administrador)</h3>
               <div class="text-xs opacity-70 mb-2" id="faceRegStatus">Sin rostros registrados</div>
@@ -1098,7 +1142,6 @@
               <button type="button" class="btn btn-danger btn-sm w-full mt-2" id="clearFacesBtn">Eliminar todos los rostros</button>
             </div>
 
-            <!-- SEGURIDAD -->
             <div class="settings-section hidden" data-panel="security">
               <h3><i class="fas fa-lock"></i> Seguridad del Administrador</h3>
               <div class="settings-row">
@@ -1108,7 +1151,7 @@
                 </div>
               </div>
               <div class="settings-row">
-                <div class="label-group"><strong>Contraseña de respaldo</strong><span>Obligatoria para respaldo del administrador</span></div>
+                <div class="label-group"><strong>Contraseña de respaldo</strong><span>Requerida para eliminar rostros o consultar claves</span></div>
                 <div class="control flex gap-2">
                   <input type="password" id="backupPasswordInput" placeholder="Nueva contraseña">
                   <button type="button" class="btn btn-secondary btn-sm" id="savePasswordBtn">Guardar</button>
@@ -1116,13 +1159,14 @@
               </div>
             </div>
 
-            <!-- REGISTROS Y CONSULTORES -->
             <div class="settings-section hidden" data-panel="logs">
-              <h3><i class="fas fa-user-check"></i> Consultores registrados en este libro</h3>
-              <div id="registeredAccessLog" class="flex flex-col gap-2 max-h-44 overflow-y-auto mb-4"></div>
+              <h3><i class="fas fa-user-check"></i> Consultores registrados</h3>
+              <p class="text-[11.5px] opacity-70 mb-2">Haz clic en la foto para maximizarla, o en el botón de llave para ver/cambiar su contraseña tras validar la clave del administrador.</p>
+              <div id="registeredAccessLog" class="flex flex-col gap-2 max-h-56 overflow-y-auto mb-4"></div>
               <h3><i class="fas fa-user-secret"></i> Accesos denegados</h3>
+              <p class="text-[11.5px] opacity-70 mb-2">Haz doble clic sobre la fotografía para expandirla.</p>
               <button type="button" class="btn btn-danger btn-sm mb-2" id="clearIntrudersBtn"><i class="fas fa-trash"></i> Limpiar historial</button>
-              <div id="intruderLog" class="flex flex-col gap-2 max-h-44 overflow-y-auto"></div>
+              <div id="intruderLog" class="flex flex-col gap-2 max-h-48 overflow-y-auto"></div>
             </div>
           </div>
         </div>
@@ -1134,24 +1178,50 @@
   </div>
 
   <!-- =====================================================================
-       MODAL DE COMPARTIR LIBRO CON PIN DE UN SOLO USO (COPIABLE + ENVÍO)
+       MODAL DE ACCESOS POR LIBRO (TIEMPO Y MODO INDIVIDUAL POR CADA LIBRO,
+       REGISTRO EDITABLE DE ACCESOS CONCEDIDOS, PIN TRAS GUARDAR Y AVISAR CAMBIOS)
        ===================================================================== -->
   <div class="modal-overlay" id="shareBookModal">
-    <div class="modal-content" style="max-width: 650px;">
-      <h2><i class="fas fa-share-nodes"></i> Compartir libro: <span id="shareBookModalTitle" class="text-sky-500"></span></h2>
+    <div class="modal-content" style="max-width: 780px;">
+      <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+        <h2 class="!mb-0"><i class="fas fa-users-cog"></i> Accesos por libro</h2>
+        <button type="button" id="notifyChangesBtn" class="btn btn-primary btn-sm">
+          <i class="fas fa-bell"></i> Avisar cambios
+        </button>
+      </div>
+
       <div class="modal-body-scroll">
-        <div class="flex items-center justify-between gap-2 mb-3">
-          <p class="!mb-0 text-xs">Genera un PIN personal de un solo uso por cada consultor. Puedes copiar el PIN directamente o enviarlo por correo.</p>
+        <!-- Selección individual o Seleccionar/Deseleccionar todo (sin ninguno marcado por defecto) -->
+        <div class="p-3 rounded-2xl border mb-3" style="background:var(--bg-sunk); border-color:var(--line);">
+          <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+            <strong class="text-xs">Libros a configurar (marcado individual o general):</strong>
+            <button type="button" id="toggleSelectAllBooksBtn" class="btn btn-secondary !h-7 !px-2.5 !text-[11px]">
+              <i class="fas fa-check-double"></i> <span id="toggleSelectAllBooksLabel">Seleccionar todo</span>
+            </button>
+          </div>
+          <div id="targetBooksCheckboxes" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <p class="!mb-0 text-xs">Define el nombre, correo y, para cada libro seleccionado, su modo y vigencia. El PIN se genera al pulsar <strong>Guardar cambios</strong>.</p>
           <div class="flex items-center gap-2 shrink-0">
             <label class="text-xs opacity-75">Personas:</label>
             <input type="number" id="recipientsCount" min="1" max="20" value="1" class="w-16 px-2 py-1.5 rounded-lg border text-xs" style="background:var(--bg-sunk); border-color:var(--line-2); color:var(--text);">
           </div>
         </div>
-        <div id="recipientsList" class="flex flex-col gap-2.5 max-h-80 overflow-y-auto"></div>
+
+        <div id="recipientsList" class="flex flex-col gap-3 max-h-64 overflow-y-auto mb-4"></div>
+
+        <!-- Registro de nombres y accesos concedidos para editar cuando sea necesario -->
+        <div class="p-3 rounded-2xl border" style="background:var(--bg-sunk); border-color:var(--line);">
+          <strong class="text-xs block mb-2"><i class="fas fa-address-book text-sky-500"></i> Registro de accesos concedidos (clic en Editar para modificar)</strong>
+          <div id="grantedAccessRegistryList" class="flex flex-col gap-2 max-h-44 overflow-y-auto"></div>
+        </div>
       </div>
+
       <div class="modal-actions">
         <button type="button" class="btn btn-secondary" id="cancelShareBookBtn">Cerrar</button>
-        <button type="button" class="btn btn-primary" id="confirmShareBookBtn"><i class="fas fa-check"></i> Guardar accesos</button>
+        <button type="button" class="btn btn-primary" id="confirmShareBookBtn"><i class="fas fa-save"></i> Guardar cambios</button>
       </div>
     </div>
   </div>
@@ -1171,7 +1241,7 @@
     </div>
   </div>
 
-  <!-- MODAL PRIMER REGISTRO OBLIGATORIO DEL ADMINISTRADOR PRINCIPAL (NOMBRE + CONTRASEÑA RESPALDO + ROSTRO) -->
+  <!-- MODAL PRIMER REGISTRO OBLIGATORIO DEL ADMINISTRADOR PRINCIPAL -->
   <div class="modal-overlay" id="firstFaceModal">
     <div class="modal-content" style="max-width: 430px; text-align:center;">
       <h2 style="justify-content:center;"><i class="fas fa-user-shield"></i> Registro de Administrador Principal</h2>
@@ -1195,12 +1265,22 @@
     </div>
   </div>
 
-  <!-- DIÁLOGO UNIVERSAL (ALERT / CONFIRM / PROMPT) -->
+  <!-- MODAL ZOOM DE FOTOGRAFÍA -->
+  <div class="thumb-zoom-overlay" id="thumbZoomOverlay" onclick="this.classList.remove('active')">
+    <div class="thumb-zoom-box" onclick="event.stopPropagation()">
+      <img id="thumbZoomImg" src="" alt="">
+      <div id="thumbZoomCaption" class="text-sm font-bold mb-1"></div>
+      <div id="thumbZoomSub" class="text-xs opacity-70 mb-3"></div>
+      <button type="button" class="btn btn-secondary btn-sm w-full" onclick="$('thumbZoomOverlay').classList.remove('active')">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- DIÁLOGO UNIVERSAL -->
   <div class="modal-overlay" id="customDialogModal">
-    <div class="modal-content" style="max-width: 420px; text-align: center;">
+    <div class="modal-content" style="max-width: 440px; text-align: center;">
       <div id="customDialogIcon" style="font-size: 2.5rem; color: var(--accent); margin-bottom: 12px;"><i class="fas fa-info-circle"></i></div>
       <h2 id="customDialogTitle" style="justify-content: center; margin-bottom: 8px;">Mensaje</h2>
-      <div id="customDialogText" class="text-sm opacity-80 mb-4 leading-relaxed"></div>
+      <div id="customDialogText" class="text-sm opacity-85 mb-4 leading-relaxed"></div>
       <input type="text" id="customDialogInput" class="hidden w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none mb-4" style="background:var(--bg-sunk); border-color:var(--line-2); color:var(--text);">
       <div class="modal-actions" style="justify-content: center;">
         <button type="button" class="btn btn-secondary hidden" id="customDialogCancel">Cancelar</button>
@@ -1240,7 +1320,7 @@
     });
 
     const DEFAULT_SHEETS = 10;
-    const DB_NAME = 'NoirBooksLocalCache_v2';
+    const DB_NAME = 'NoirBooksLocalCache_v4';
     const DB_STORE = 'booksStore';
 
     const DEFAULT_SETTINGS = {
@@ -1260,16 +1340,15 @@
       faces: []
     };
 
-    let appSettings = { ...DEFAULT_SETTINGS, ...(JSON.parse(localStorage.getItem('noir_settings_v2') || '{}')) };
-    let intruderLogs = JSON.parse(localStorage.getItem('noir_intruders_v2') || '[]');
+    let appSettings = { ...DEFAULT_SETTINGS, ...(JSON.parse(localStorage.getItem('noir_settings_v4') || '{}')) };
+    let intruderLogs = JSON.parse(localStorage.getItem('noir_intruders_v4') || '[]');
 
-    // Estado de autenticación estricto: nadie entra sin autenticarse
     let isAuthenticated = false;
     let userRole = null; // 'admin' | 'consultant'
-    let authenticatedConsultantIdentity = null; // { name, email }
-    let unlockedConsultantBookRecs = {}; // { [bookId]: recipientObj }
+    let authenticatedConsultantIdentity = null;
     let libraryBooks = [];
     let bookState = null;
+    let selectedTargetBookIds = new Set();
 
     let isMobile = window.innerWidth < 768;
     let isAnimating = false;
@@ -1285,6 +1364,7 @@
     let realtimeChannel = null;
     let autoSyncPollTimer = null;
     let themeAutoTimer = null;
+    let consultantAccessWatchTimer = null;
 
     const $ = id => document.getElementById(id);
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -1322,6 +1402,7 @@
         soundEnabled: true,
         pages,
         recipients: [],
+        changeNotices: [],
         updatedAt: new Date().toISOString()
       };
     }
@@ -1347,13 +1428,21 @@
       label.textContent = text;
     }
 
+    window.openThumbZoom = function(src, caption, sub) {
+      if (!src) return;
+      $('thumbZoomImg').src = src;
+      $('thumbZoomCaption').textContent = caption || '';
+      $('thumbZoomSub').textContent = sub || '';
+      $('thumbZoomOverlay').classList.add('active');
+    };
+
     // =========================================================================
     // 2. TEMA CLARO, OSCURO Y AUTOMÁTICO SEGÚN LA HORA DEL DÍA
     // =========================================================================
     function applyTheme(modeInput) {
       const mode = modeInput || appSettings.theme || 'auto';
       const hour = new Date().getHours();
-      const isNight = hour >= 18 || hour < 6; // 06:00 a 17:59 claro, 18:00 a 05:59 oscuro
+      const isNight = hour >= 18 || hour < 6;
       const dark = mode === 'dark' ? true : (mode === 'light' ? false : isNight);
 
       document.body.setAttribute('data-theme', dark ? 'dark' : 'light');
@@ -1372,7 +1461,7 @@
     }
 
     // =========================================================================
-    // 3. CARRUSEL DE SELECCIÓN DE PERFIL IDÉNTICO A MESSENGER (1 PERFIL A LA VEZ)
+    // 3. CARRUSEL DE SELECCIÓN DE PERFIL (UN SOLO PERFIL A LA VEZ)
     // =========================================================================
     const profiles = [
       { id: 'consultor', title: 'Consultor', icon: 'fa-user-tie', description: 'Accede a los libros compartidos contigo mediante PIN o biometría.', badge: 'Acceso asignado', color: '#1d9d4f', colorEnd: '#15803d' },
@@ -1433,7 +1522,6 @@
       if (profileId === 'administrador') {
         const hasAdminFace = (appSettings.faces || []).some(f => isValidFaceTemplate(f.descriptor));
         if (!hasAdminFace) {
-          // Primera vez: exigir registro obligatorio de Administrador Principal (Nombre + Contraseña respaldo + Rostro)
           $('firstFaceName').value = '';
           $('firstBackupPwd').value = '';
           $('firstBackupPwdConfirm').value = '';
@@ -1453,7 +1541,6 @@
           customAlert('Acceso denegado', 'No se pudo verificar el rostro.', 'fa-lock');
         }
       } else {
-        // Consultor: debe identificarse/registrarse ANTES de entrar a la biblioteca
         await startConsultantGlobalLogin();
       }
     }
@@ -1478,14 +1565,18 @@
       $('estucheWrapper').classList.remove('hidden');
       applyRoleUI();
       showLibraryView();
+      startConsultantRealtimeEnforcement();
     }
 
-    function logoutToRoleGate() {
+    function logoutToRoleGate(reasonAlert = null) {
       isAuthenticated = false;
       userRole = null;
       authenticatedConsultantIdentity = null;
-      unlockedConsultantBookRecs = {};
       bookState = null;
+      if (consultantAccessWatchTimer) {
+        clearInterval(consultantAccessWatchTimer);
+        consultantAccessWatchTimer = null;
+      }
       closeEstucheDropdown();
       $('libraryView').classList.add('hidden');
       $('bookWrapper').classList.add('hidden');
@@ -1494,10 +1585,13 @@
       $('estucheWrapper').classList.add('hidden');
       $('roleGateOverlay').classList.remove('hidden');
       setVisibleProfile(0);
+      if (reasonAlert) {
+        customAlert(reasonAlert.title, reasonAlert.text, reasonAlert.icon || 'fa-lock');
+      }
     }
 
     // =========================================================================
-    // 4. DIÁLOGOS PERSONALIZADOS (ALERT / CONFIRM / PROMPT)
+    // 4. DIÁLOGOS PERSONALIZADOS
     // =========================================================================
     let dialogResolve = null;
     function customAlert(title, htmlOrText, icon = 'fa-info-circle') {
@@ -1564,6 +1658,52 @@
       $('customDialogModal').classList.remove('active');
       if (dialogResolve) dialogResolve(null);
     };
+    $('customDialogInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        $('customDialogOk').click();
+      }
+    });
+
+    // Soporte global de tecla Intro (Enter) para ejecutar la acción principal de cualquier modal activo
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      const activeModal = document.querySelector('.modal-overlay.active');
+      if (!activeModal) return;
+      if (document.activeElement && document.activeElement.tagName === 'TEXTAREA') return;
+      if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+
+      const id = activeModal.id;
+      if (id === 'customDialogModal') {
+        e.preventDefault();
+        e.stopPropagation();
+        $('customDialogOk').click();
+      } else if (id === 'passwordModal') {
+        e.preventDefault();
+        e.stopPropagation();
+        $('passwordVerifyBtn').click();
+      } else if (id === 'firstFaceModal') {
+        e.preventDefault();
+        e.stopPropagation();
+        $('firstFaceRegisterBtn').click();
+      } else if (id === 'shareBookModal') {
+        e.preventDefault();
+        e.stopPropagation();
+        $('confirmShareBookBtn').click();
+      } else if (id === 'settingsModal') {
+        if (document.activeElement && document.activeElement.id === 'faceNameInput') {
+          e.preventDefault();
+          $('registerFaceBtn').click();
+        } else if (document.activeElement && document.activeElement.id === 'backupPasswordInput') {
+          e.preventDefault();
+          $('savePasswordBtn').click();
+        } else {
+          e.preventDefault();
+          $('closeSettingsBtn').click();
+        }
+      }
+    }, true);
 
     let toastTimer = null;
     function showToast(msg) {
@@ -1666,7 +1806,7 @@
     }
 
     async function saveAppSettingsToCloud() {
-      localStorage.setItem('noir_settings_v2', JSON.stringify(appSettings));
+      localStorage.setItem('noir_settings_v4', JSON.stringify(appSettings));
       applyIntroSettingsUI();
       applyTheme(appSettings.theme);
       try {
@@ -1686,7 +1826,7 @@
             }
           }
         }
-        localStorage.setItem('noir_settings_v2', JSON.stringify(appSettings));
+        localStorage.setItem('noir_settings_v4', JSON.stringify(appSettings));
         await supabaseClient.from('noir_settings').upsert({
           id: 1,
           data: payload,
@@ -1702,7 +1842,7 @@
         const { data, error } = await supabaseClient.from('noir_settings').select('data').eq('id', 1).maybeSingle();
         if (!error && data && data.data) {
           appSettings = { ...DEFAULT_SETTINGS, ...data.data };
-          localStorage.setItem('noir_settings_v2', JSON.stringify(appSettings));
+          localStorage.setItem('noir_settings_v4', JSON.stringify(appSettings));
         }
       } catch (e) {}
       applyTheme(appSettings.theme);
@@ -1738,7 +1878,7 @@
     };
 
     // =========================================================================
-    // 6. RECONOCIMIENTO FACIAL ROBUSTO ANTI-SUPLANTACIÓN (PERFIL IZQ / DER)
+    // 6. RECONOCIMIENTO FACIAL ROBUSTO ANTI-SUPLANTACIÓN + ELIMINACIÓN PROTEGIDA
     // =========================================================================
     let faceApiReady = false;
     let faceApiLoading = null;
@@ -1818,14 +1958,14 @@
     function faceCaptureThumb(video) {
       try {
         const c = document.createElement('canvas');
-        c.width = 96; c.height = 96;
+        c.width = 160; c.height = 160;
         const ctx = c.getContext('2d');
         const vw = video.videoWidth, vh = video.videoHeight;
         if (!vw || !vh) return null;
         const side = Math.min(vw, vh);
-        ctx.translate(96, 0); ctx.scale(-1, 1);
-        ctx.drawImage(video, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, 96, 96);
-        return c.toDataURL('image/jpeg', 0.72);
+        ctx.translate(160, 0); ctx.scale(-1, 1);
+        ctx.drawImage(video, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, 160, 160);
+        return c.toDataURL('image/jpeg', 0.8);
       } catch (e) { return null; }
     }
 
@@ -1839,7 +1979,7 @@
       const entry = { image: publicUrl, method, timestamp: Date.now() };
       intruderLogs.unshift(entry);
       intruderLogs = intruderLogs.slice(0, 30);
-      localStorage.setItem('noir_intruders_v2', JSON.stringify(intruderLogs));
+      localStorage.setItem('noir_intruders_v4', JSON.stringify(intruderLogs));
       try {
         await supabaseClient.from('noir_intruder_logs').insert({ image_url: publicUrl, method });
       } catch (e) {}
@@ -2025,6 +2165,29 @@
 
     $('faceScanCancel').onclick = () => closeFaceScanOverlay({ ok: false });
 
+    async function verifyAdminPasswordPrompt(actionLabel = 'continuar') {
+      if (!appSettings.backupPassword) {
+        const setPwd = await customPrompt('Configura contraseña de administrador', 'Aún no tienes contraseña de respaldo. Crea una ahora para autorizar esta acción:', '', true);
+        if (!setPwd) return false;
+        const err = validateStrongPassword(setPwd);
+        if (err) {
+          await customAlert('Contraseña no válida', err, 'fa-exclamation-triangle');
+          return false;
+        }
+        appSettings.backupPassword = hashPassword(setPwd);
+        await saveAppSettingsToCloud();
+        return true;
+      }
+      const pwd = await customPrompt('Autorización de Administrador', `Ingresa la contraseña del administrador para ${actionLabel}:`, '', true);
+      if (pwd === null) return false;
+      if (!verifyPassword(pwd, appSettings.backupPassword)) {
+        await recordIntruder(null, 'password');
+        await customAlert('Contraseña incorrecta', 'No se autorizó la operación.', 'fa-times-circle');
+        return false;
+      }
+      return true;
+    }
+
     function renderFaceList() {
       const list = $('faceProfilesList');
       const faces = appSettings.faces || [];
@@ -2034,23 +2197,37 @@
         const row = document.createElement('div');
         row.className = 'face-profile-row';
         row.innerHTML = `
-          <img src="${f.thumb || ''}" onerror="this.style.display='none'">
+          <img src="${f.thumb || ''}" onerror="this.style.display='none'" title="Clic para maximizar">
           <div class="flex-1 text-xs font-semibold">${esc(f.name)} ${f.isPrimary ? '<span class="text-sky-500">(Principal)</span>' : ''}</div>
-          <button type="button" class="icon-btn text-red-500" onclick="removeAdminFace('${f.id}')"><i class="fas fa-trash"></i></button>
+          <button type="button" class="icon-btn text-red-500" title="Eliminar rostro" onclick="removeAdminFace('${f.id}')"><i class="fas fa-trash"></i></button>
         `;
+        const imgEl = row.querySelector('img');
+        if (imgEl && f.thumb) {
+          imgEl.onclick = () => openThumbZoom(f.thumb, f.name, f.isPrimary ? 'Administrador Principal' : 'Administrador');
+        }
         list.appendChild(row);
       });
     }
 
     window.removeAdminFace = async (id) => {
+      const target = (appSettings.faces || []).find(f => f.id === id);
+      if (!target) return;
+      const authorized = await verifyAdminPasswordPrompt(`eliminar el rostro de ${target.name}`);
+      if (!authorized) return;
+
       appSettings.faces = (appSettings.faces || []).filter(f => f.id !== id);
+      if (appSettings.faces.length > 0 && !appSettings.faces.some(f => f.isPrimary)) {
+        appSettings.faces[0].isPrimary = true;
+      }
       await saveAppSettingsToCloud();
       renderFaceList();
-      showToast('Rostro eliminado');
+      showToast(`Rostro de ${target.name} eliminado`);
     };
 
     // =========================================================================
-    // 7. VALIDACIÓN DETALLADA DE PIN (ESPACIOS ANTES, ENTRE O DESPUÉS) + COPIADO
+    // 7. GESTIÓN DE ACCESOS TIPO BIA (PIN ÚNICO POR USUARIO, COPIADO REAL,
+    //    CORREO CON INSTRUCCIONES Y FIRMA INSTITUCIONAL, CRONÓMETRO EN VIVO,
+    //    ESTADO REVOCADO VISIBLE Y EXPULSIÓN EN TIEMPO REAL)
     // =========================================================================
     function generatePin(length = 8) {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -2061,19 +2238,21 @@
 
     function hashPassword(plain) {
       const b = window.bcrypt || (window.dcodeIO && window.dcodeIO.bcrypt);
-      return b ? b.hashSync(String(plain), 10) : btoa(String(plain));
+      return b ? b.hashSync(String(plain), 10) : ('plain:' + btoa(unescape(encodeURIComponent(String(plain)))));
     }
 
     function verifyPassword(plain, hash) {
       if (!hash) return false;
+      if (String(hash).startsWith('plain:')) {
+        return String(hash) === ('plain:' + btoa(unescape(encodeURIComponent(String(plain)))));
+      }
       const b = window.bcrypt || (window.dcodeIO && window.dcodeIO.bcrypt);
-      if (b && hash.startsWith('$2')) {
+      if (b && String(hash).startsWith('$2')) {
         try { return b.compareSync(String(plain), hash); } catch (e) { return false; }
       }
       return btoa(String(plain)) === hash;
     }
 
-    // Indica exactamente dónde está el espacio: antes, entre o después del PIN
     function validateSharePin(pin) {
       const val = String(pin ?? '');
       if (!val) return 'Ingresa el PIN de un solo uso.';
@@ -2084,7 +2263,7 @@
       if (hasBefore || hasAfter || hasBetween) {
         const pos = [];
         if (hasBefore) pos.push('antes');
-        if (hasBetween) pos.push('entre');
+        if (hasBetween) pos.push('en medio');
         if (hasAfter) pos.push('después');
         return `El PIN no debe contener espacios (se detectó un espacio ${pos.join(' y ')} del PIN).`;
       }
@@ -2094,17 +2273,7 @@
     function validateStrongPassword(pwd) {
       const val = String(pwd ?? '');
       if (!val) return 'Ingresa una contraseña.';
-      const hasBefore = /^\s/.test(val);
-      const hasAfter = /\s$/.test(val);
-      const trimmed = val.replace(/^\s+|\s+$/g, '');
-      const hasBetween = /\s/.test(trimmed);
-      if (hasBefore || hasAfter || hasBetween) {
-        const pos = [];
-        if (hasBefore) pos.push('antes');
-        if (hasBetween) pos.push('entre');
-        if (hasAfter) pos.push('después');
-        return `La contraseña no debe contener espacios (se detectó un espacio ${pos.join(' y ')} de la contraseña).`;
-      }
+      if (/\s/.test(val)) return 'La contraseña no debe contener espacios.';
       if (val.length < 8) return 'Debe tener al menos 8 caracteres, una mayúscula, una minúscula y un carácter especial.';
       if (!/[A-ZÁÉÍÓÚÜÑ]/.test(val)) return 'Debe incluir al menos 1 letra mayúscula.';
       if (!/[a-záéíóúüñ]/.test(val)) return 'Debe incluir al menos 1 letra minúscula.';
@@ -2112,155 +2281,821 @@
       return null;
     }
 
+    function isEntryPermanent(cfg) {
+      return !!(cfg && (cfg.isPermanent || cfg.expiry === 'permanent' || cfg.unit === 'permanent'));
+    }
+
     function isRecipientExpired(rec) {
-      if (!rec || !rec.expiry) return false;
+      if (!rec) return true;
+      if (rec.revoked) return true;
+      if (isEntryPermanent(rec)) return false;
+      if (!rec.expiry) return true;
       return Date.now() > Number(rec.expiry);
     }
 
-    // Copiar PIN limpio sin espacios al portapapeles
-    window.copyPinToClipboard = async function(pinText) {
+    function formatExpiryDiffMs(expiryVal, isPermFlag = false) {
+      if (isPermFlag || expiryVal === 'permanent') return 'Permanente';
+      const diff = Number(expiryVal) - Date.now();
+      if (!Number.isFinite(diff) || diff <= 0) return 'Expirado';
+      const totalSec = Math.floor(diff / 1000);
+      const days = Math.floor(totalSec / 86400);
+      const hours = Math.floor((totalSec % 86400) / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      const pad = n => String(n).padStart(2, '0');
+      if (days > 0) return `${days}d ${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+      return `${pad(hours)}:${pad(mins)}:${pad(secs)}`;
+    }
+
+    function formatRemainingCountdown(rec, specificBookId = null) {
+      if (!rec) return 'Expirado';
+      if (rec.revoked) return 'Revocado';
+      if (specificBookId && rec.bookPermissions && rec.bookPermissions[specificBookId]) {
+        const cfg = rec.bookPermissions[specificBookId];
+        if (cfg.revoked) return 'Revocado';
+        return formatExpiryDiffMs(cfg.expiry, isEntryPermanent(cfg));
+      }
+      if (isEntryPermanent(rec)) return 'Permanente';
+      return formatExpiryDiffMs(rec.expiry, false);
+    }
+
+    function formatRemainingShort(expMs, isPerm = false, isRevoked = false) {
+      if (isRevoked) return 'Revocado';
+      if (isPerm || expMs === 'permanent') return 'Permanente';
+      if (!expMs) return 'Expirado';
+      return formatExpiryDiffMs(expMs, false);
+    }
+
+    window.copyPinToClipboard = function(pinText, inputEl = null) {
       const cleanPin = String(pinText || '').trim();
       if (!cleanPin) return;
-      try {
-        await navigator.clipboard.writeText(cleanPin);
-        showToast(`PIN "${cleanPin}" copiado sin espacios`);
-      } catch (e) {
-        const temp = document.createElement('input');
-        temp.value = cleanPin;
-        document.body.appendChild(temp);
-        temp.select();
-        document.execCommand('copy');
-        temp.remove();
-        showToast(`PIN "${cleanPin}" copiado`);
+
+      if (inputEl && typeof inputEl.select === 'function') {
+        try {
+          inputEl.focus();
+          inputEl.select();
+          inputEl.setSelectionRange(0, cleanPin.length);
+        } catch (_) {}
+      }
+
+      const copyViaDom = () => {
+        try {
+          const host = document.querySelector('.modal-overlay.active .modal-content') || document.body;
+          const temp = document.createElement('input');
+          temp.type = 'text';
+          temp.value = cleanPin;
+          temp.style.cssText = 'position:fixed;top:0;left:0;width:120px;height:30px;opacity:0.01;z-index:2147483647;';
+          host.appendChild(temp);
+          temp.focus();
+          temp.select();
+          temp.setSelectionRange(0, cleanPin.length);
+          const ok = document.execCommand('copy');
+          temp.remove();
+          if (ok) {
+            showToast(`PIN copiado: ${cleanPin}`);
+            return true;
+          }
+        } catch (err) {}
+        return false;
+      };
+
+      if (copyViaDom()) return;
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(cleanPin).then(() => {
+          showToast(`PIN copiado: ${cleanPin}`);
+        }).catch(() => {
+          customAlert('Copia tu PIN', `Selecciona y copia tu PIN:<br><input type="text" readonly value="${esc(cleanPin)}" onclick="this.select()" class="selectable-pin mt-2 px-3 py-2 rounded-lg border font-mono font-bold text-center text-sky-500 w-44">`, 'fa-key');
+        });
       }
     };
 
-    function openShareBookModal() {
+    function getEmailSignatureLines() {
+      const appName = (appSettings.appName || 'NOIR').trim();
+      return [
+        '',
+        `-${appName}`,
+        '-Control Interno | Internal Control Engineering'
+      ];
+    }
+
+    function expiryToAmountUnit(rec) {
+      if (!rec) return { amount: '24', unit: 'hours' };
+      if (rec.durationAmount && rec.durationUnit) {
+        return { amount: String(rec.durationAmount), unit: String(rec.durationUnit) };
+      }
+      const isPerm = isEntryPermanent(rec);
+      const expMs = rec.expiry;
+      if (isPerm || expMs === 'permanent') return { amount: '30', unit: 'permanent' };
+      if (!expMs || Number(expMs) <= Date.now()) return { amount: '24', unit: 'hours' };
+      const msLeft = Number(expMs) - Date.now();
+      if (msLeft < 3600000) return { amount: String(Math.max(1, Math.ceil(msLeft / 60000))), unit: 'minutes' };
+      if (msLeft >= 86400000 && msLeft % 86400000 < 3600000) return { amount: String(Math.max(1, Math.round(msLeft / 86400000))), unit: 'days' };
+      return { amount: String(Math.max(1, Math.ceil(msLeft / 3600000))), unit: 'hours' };
+    }
+
+    function computeExpiryValue(amount, unit) {
+      if (unit === 'permanent') return 'permanent';
+      const n = Math.max(1, parseInt(amount, 10) || 1);
+      const mult = unit === 'days' ? 86400000 : (unit === 'minutes' ? 60000 : 3600000);
+      return Date.now() + n * mult;
+    }
+
+    function findExistingUserAcrossBooks(email, name = '') {
+      const eNorm = String(email || '').trim().toLowerCase();
+      const nNorm = String(name || '').trim().toLowerCase();
+      let found = null;
+      for (const b of libraryBooks) {
+        for (const r of (b.recipients || [])) {
+          const matchEmail = eNorm && r.email && r.email.toLowerCase() === eNorm;
+          const matchName = !eNorm && nNorm && r.name && r.name.toLowerCase() === nNorm;
+          if (matchEmail || matchName) {
+            if (!found) {
+              found = { ...r };
+            } else {
+              if (!found.pin && r.pin) found.pin = r.pin;
+              if (!found.passwordHash && r.passwordHash) found.passwordHash = r.passwordHash;
+              if (!found.plainPasswordHint && r.plainPasswordHint) found.plainPasswordHint = r.plainPasswordHint;
+              if (!found.faceDescriptor && r.faceDescriptor) found.faceDescriptor = r.faceDescriptor;
+              if (!found.faceThumb && r.faceThumb) found.faceThumb = r.faceThumb;
+            }
+          }
+        }
+      }
+      return found;
+    }
+
+    function syncToggleAllBooksButtonLabel() {
+      const lbl = $('toggleSelectAllBooksLabel');
+      if (!lbl) return;
+      const allSelected = libraryBooks.length > 0 && selectedTargetBookIds.size === libraryBooks.length;
+      lbl.textContent = allSelected ? 'Deseleccionar todo' : 'Seleccionar todo';
+    }
+
+    function renderTargetBooksCheckboxes() {
+      const box = $('targetBooksCheckboxes');
+      box.innerHTML = '';
+      if (!libraryBooks.length) {
+        box.innerHTML = '<div class="text-xs opacity-60">No hay libros creados en la biblioteca.</div>';
+        syncToggleAllBooksButtonLabel();
+        return;
+      }
+      libraryBooks.forEach(b => {
+        const checked = selectedTargetBookIds.has(b.id);
+        const lbl = document.createElement('label');
+        lbl.className = 'book-pill-check';
+        lbl.innerHTML = `<input type="checkbox" value="${b.id}" ${checked ? 'checked' : ''}><span>${esc(b.coverTitle)}</span>`;
+        const cb = lbl.querySelector('input');
+        cb.onchange = () => {
+          if (cb.checked) selectedTargetBookIds.add(b.id);
+          else selectedTargetBookIds.delete(b.id);
+          syncToggleAllBooksButtonLabel();
+          renderShareRecipientsRows(Math.max(1, parseInt($('recipientsCount').value, 10) || 1));
+        };
+        box.appendChild(lbl);
+      });
+      syncToggleAllBooksButtonLabel();
+    }
+
+    $('toggleSelectAllBooksBtn').onclick = () => {
+      if (!libraryBooks.length) return;
+      if (selectedTargetBookIds.size === libraryBooks.length) {
+        selectedTargetBookIds.clear();
+      } else {
+        selectedTargetBookIds = new Set(libraryBooks.map(b => b.id));
+      }
+      renderTargetBooksCheckboxes();
+      renderShareRecipientsRows(Math.max(1, parseInt($('recipientsCount').value, 10) || 1));
+    };
+
+    // Cargar exactamente la información guardada previamente al hacer clic en Editar
+    window.loadConsultantIntoEditor = function(emailOrName) {
+      const targetKey = String(emailOrName || '').toLowerCase();
+      const matchedBooks = [];
+      let personName = '';
+      let personEmail = '';
+
+      libraryBooks.forEach(b => {
+        const rec = (b.recipients || []).find(r =>
+          (r.email && r.email.toLowerCase() === targetKey) || r.name.toLowerCase() === targetKey
+        );
+        if (rec) {
+          personName = rec.name;
+          personEmail = rec.email;
+          if (!rec.revoked) {
+            matchedBooks.push(b.id);
+          }
+        }
+      });
+
+      selectedTargetBookIds = new Set(matchedBooks);
+      renderTargetBooksCheckboxes();
+
+      const globalUser = findExistingUserAcrossBooks(personEmail, personName);
+      const perBookConfig = {};
+      matchedBooks.forEach(bId => {
+        const b = libraryBooks.find(item => item.id === bId);
+        const rec = (b?.recipients || []).find(r =>
+          !r.revoked && ((r.email && r.email.toLowerCase() === targetKey) || r.name.toLowerCase() === targetKey)
+        );
+        const eu = rec ? expiryToAmountUnit(rec) : { amount: '24', unit: 'hours' };
+        perBookConfig[bId] = {
+          accessType: rec?.accessType || 'edit',
+          amount: eu.amount,
+          unit: eu.unit,
+          expiry: rec?.expiry || null,
+          isPermanent: rec ? isEntryPermanent(rec) : false,
+          keepExpiry: false
+        };
+      });
+
+      $('recipientsCount').value = '1';
+      renderShareRecipientsRows(1, [{
+        id: globalUser?.id || ('rec_' + Date.now()),
+        name: personName,
+        email: personEmail,
+        pin: globalUser?.pin || '',
+        pinRevealed: !!globalUser?.pin,
+        pinSent: !!globalUser?.pinSent,
+        passwordHash: globalUser?.passwordHash || null,
+        plainPasswordHint: globalUser?.plainPasswordHint || null,
+        faceDescriptor: globalUser?.faceDescriptor || null,
+        faceThumb: globalUser?.faceThumb || null,
+        lastChangeSummary: globalUser?.lastChangeSummary || '',
+        perBook: perBookConfig
+      }]);
+      showToast(`Cargada configuración de ${personName}`);
+    };
+
+    // Revocar un libro específico de un usuario sin revocar sus demás libros (marcándolo como revocado para mostrarlo en el registro)
+    window.revokeSingleBookForUser = async function(bookId, userKey) {
+      const targetKey = String(userKey || '').toLowerCase();
+      const b = libraryBooks.find(item => item.id === bookId);
+      if (!b) return;
+      const targetRec = (b.recipients || []).find(r =>
+        !r.revoked && ((r.email && r.email.toLowerCase() === targetKey) || r.name.toLowerCase() === targetKey)
+      );
+      if (!targetRec) return;
+
+      const ok = await customConfirm(
+        'Revocar libro individual',
+        `¿Revocar el acceso de ${targetRec.name} únicamente al libro «${b.coverTitle}»? Sus demás libros asignados no se revocarán.`,
+        true,
+        'Revocar libro',
+        'Cancelar'
+      );
+      if (!ok) return;
+
+      b.recipients = (b.recipients || []).filter(r => r.id !== targetRec.id);
+      b.changeNotices = Array.isArray(b.changeNotices) ? b.changeNotices : [];
+      b.changeNotices.unshift({
+        id: 'chg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        recipientName: targetRec.name,
+        recipientEmail: targetRec.email,
+        type: 'revoked',
+        detail: `Se revocó el acceso de ${targetRec.name} al libro «${b.coverTitle}».`,
+        at: Date.now()
+      });
+
+      await syncRecipientsTableToSupabase(b.id, b.recipients);
+      await persistSpecificBook(b);
+      renderGrantedAccessRegistry();
+      renderLibraryShelves();
+      enforceConsultantAccessNow(true);
+      showToast(`Acceso a «${b.coverTitle}» revocado para ${targetRec.name}`);
+    };
+
+    function renderGrantedAccessRegistry() {
+      const box = $('grantedAccessRegistryList');
+      if (!box) return;
+      box.innerHTML = '';
+
+      const grouped = new Map();
+      libraryBooks.forEach(b => {
+        (b.recipients || []).forEach(r => {
+          const key = (r.email || r.name).toLowerCase();
+          if (!grouped.has(key)) {
+            grouped.set(key, {
+              id: r.id,
+              name: r.name,
+              email: r.email,
+              pin: r.pin || '',
+              pinSent: !!r.pinSent,
+              isReg: !!(r.passwordHash || r.faceDescriptor),
+              lastChangeSummary: r.lastChangeSummary || '',
+              entries: []
+            });
+          } else {
+            const g = grouped.get(key);
+            if (!g.pin && r.pin) g.pin = r.pin;
+            if (r.passwordHash || r.faceDescriptor) g.isReg = true;
+            if (!g.lastChangeSummary && r.lastChangeSummary) g.lastChangeSummary = r.lastChangeSummary;
+          }
+          grouped.get(key).entries.push({
+            bookId: b.id,
+            bookTitle: b.coverTitle,
+            accessType: r.accessType || 'edit',
+            expiry: r.expiry || null,
+            isPermanent: isEntryPermanent(r),
+            revoked: !!r.revoked
+          });
+        });
+      });
+
+      if (grouped.size === 0) {
+        box.innerHTML = '<div class="text-xs opacity-60">Aún no hay accesos concedidos guardados.</div>';
+        return;
+      }
+
+      grouped.forEach((person, key) => {
+        const activeEntries = person.entries.filter(e => !e.revoked);
+        const allRevoked = activeEntries.length === 0;
+
+        let userCredBadge = '';
+        if (allRevoked) {
+          userCredBadge = `<span class="text-[11px] font-bold text-red-500 ml-2"><i class="fas fa-ban"></i> Revocado</span>`;
+        } else if (person.isReg) {
+          userCredBadge = `<span class="text-[11px] font-semibold text-emerald-500 ml-2"><i class="fas fa-check-circle"></i> Cuenta activada</span>`;
+        } else if (person.pin) {
+          userCredBadge = `
+            <span class="inline-flex items-center gap-1 ml-2">
+              <span class="text-[11px] opacity-75">PIN:</span>
+              <input type="text" readonly value="${esc(person.pin)}" onclick="this.select()" class="selectable-pin font-mono font-bold text-[11px] text-sky-500 bg-transparent border border-sky-500/30 rounded px-1.5 py-0.5 w-24 text-center">
+              <button type="button" onclick="copyPinToClipboard('${esc(person.pin)}', this.previousElementSibling)" class="text-xs px-1 hover:opacity-75" title="Copiar PIN"><i class="fas fa-copy"></i></button>
+            </span>`;
+        }
+
+        const booksSummary = person.entries.map(e => {
+          const modeLabel = e.accessType === 'view' ? 'Solo lectura' : 'Leer y escribir';
+          const isExp = !e.revoked && !e.isPermanent && e.expiry && Date.now() > Number(e.expiry);
+          const timeLabel = formatRemainingShort(e.expiry, e.isPermanent, e.revoked);
+          const badgeStyle = e.revoked
+            ? 'background:var(--danger-soft); color:var(--danger);'
+            : (isExp ? 'background:var(--warn-soft); color:var(--warn);' : 'background:var(--bg-sunk);');
+          const cdAttr = (!e.revoked && !e.isPermanent && e.expiry) ? `data-reg-cd-exp="${e.expiry}"` : '';
+
+          return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] mr-1 mb-1" style="${badgeStyle}">
+            <strong>${esc(e.bookTitle)}</strong>: ${e.revoked ? 'Revocado' : `${modeLabel} · <span class="font-mono font-semibold" ${cdAttr}>${esc(timeLabel)}</span>`}
+            ${!e.revoked ? `<button type="button" class="text-red-500 hover:text-red-400 font-bold ml-0.5" title="Revocar solo este libro" onclick="revokeSingleBookForUser('${esc(e.bookId)}', '${esc(key)}')">✕</button>` : ''}
+          </span>`;
+        }).join('');
+
+        const item = document.createElement('div');
+        item.className = 'p-2.5 rounded-xl border flex items-start justify-between gap-2 flex-wrap';
+        item.style.cssText = 'background:var(--bg-elev); border-color:var(--line);';
+        item.innerHTML = `
+          <div class="text-xs flex-1 min-w-[200px]">
+            <div class="font-bold">${esc(person.name)} <span class="font-normal opacity-70">(${esc(person.email)})</span>${userCredBadge}</div>
+            <div class="mt-1">${booksSummary}</div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${!allRevoked && !person.isReg && person.pin ? `<button type="button" class="btn btn-secondary !h-7 !px-2 !text-[11px]" onclick="resendUserPinByKey('${esc(key)}')"><i class="fas fa-envelope"></i> ${person.pinSent ? 'Reenviar PIN' : 'Enviar PIN'}</button>` : ''}
+            ${person.lastChangeSummary ? `<button type="button" class="btn btn-primary !h-7 !px-2 !text-[11px]" onclick="sendUserChangesByKey('${esc(key)}')"><i class="fas fa-paper-plane"></i> Enviar cambios</button>` : ''}
+            <button type="button" class="btn btn-secondary !h-7 !px-2 !text-[11px]" onclick="loadConsultantIntoEditor('${esc(key)}')">
+              <i class="fas fa-pen"></i> Editar
+            </button>
+            ${!allRevoked ? `<button type="button" class="btn btn-danger !h-7 !px-2 !text-[11px]" onclick="revokeUserByKey('${esc(key)}')">
+              <i class="fas fa-user-slash"></i> Revocar todo
+            </button>` : ''}
+          </div>
+        `;
+        box.appendChild(item);
+      });
+    }
+
+    // Actualizador en vivo del cronómetro dentro del registro de accesos concedidos
+    setInterval(() => {
+      const modal = $('shareBookModal');
+      if (!modal || !modal.classList.contains('active')) return;
+      let anyJustExpired = false;
+      modal.querySelectorAll('[data-reg-cd-exp]').forEach(el => {
+        const expMs = Number(el.dataset.regCdExp);
+        if (!expMs) return;
+        const txt = formatExpiryDiffMs(expMs, false);
+        el.textContent = txt;
+        if (txt === 'Expirado') anyJustExpired = true;
+      });
+      if (anyJustExpired) {
+        renderGrantedAccessRegistry();
+      }
+    }, 1000);
+
+    window.resendUserPinByKey = async function(key) {
+      const targetKey = String(key || '').toLowerCase();
+      let foundUser = null;
+      const booksOfUser = [];
+      libraryBooks.forEach(b => {
+        (b.recipients || []).forEach(r => {
+          if (!r.revoked && ((r.email && r.email.toLowerCase() === targetKey) || r.name.toLowerCase() === targetKey)) {
+            if (!foundUser) foundUser = r;
+            r.pinSent = true;
+            booksOfUser.push({ book: b, rec: r });
+          }
+        });
+      });
+      if (!foundUser || !foundUser.pin) {
+        customAlert('Sin PIN pendiente', 'Este consultor ya activó su cuenta o no tiene PIN pendiente.');
+        return;
+      }
+      for (const { book, rec } of booksOfUser) {
+        book.recipients = book.recipients.map(x => x.id === rec.id ? { ...x, pinSent: true } : x);
+        await syncRecipientsTableToSupabase(book.id, book.recipients);
+        await persistSpecificBook(book);
+      }
+      renderGrantedAccessRegistry();
+
+      const appName = (appSettings.appName || 'NOIR').trim();
+      const pageUrl = location.href.split('#')[0];
+      const detailsLines = booksOfUser.map(({ book, rec }) => {
+        const modeTxt = rec.accessType === 'view' ? 'Solo lectura' : 'Leer y escribir';
+        const expTxt = isEntryPermanent(rec)
+          ? 'Permanente'
+          : new Date(Number(rec.expiry)).toLocaleString('es-MX');
+        return `  - ${book.coverTitle}: ${modeTxt} (Vigencia: ${expTxt})`;
+      });
+
+      const subj = encodeURIComponent(`${appName}: Invitación de acceso (PIN de un solo uso)`);
+      const bodyLines = [
+        `Hola ${foundUser.name},`,
+        '',
+        `Se te ha asignado acceso como Consultor en ${appName}.`,
+        '',
+        `Tu PIN de activación (un solo uso): ${foundUser.pin}`,
+        '',
+        'Instrucciones de ingreso:',
+        `1. Abre la aplicación: ${pageUrl}`,
+        '2. Selecciona el perfil "Consultor"',
+        `3. Elige tu nombre (${foundUser.name}) e ingresa el PIN: ${foundUser.pin}`,
+        '4. Configura tu reconocimiento facial y contraseña personal',
+        '',
+        'Libros y condiciones asignadas:',
+        ...detailsLines,
+        ...getEmailSignatureLines()
+      ];
+      window.location.href = `mailto:${encodeURIComponent(foundUser.email)}?subject=${subj}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+    };
+
+    window.sendUserChangesByKey = function(key) {
+      const targetKey = String(key || '').toLowerCase();
+      let foundUser = null;
+      const entries = [];
+      libraryBooks.forEach(b => {
+        (b.recipients || []).forEach(r => {
+          if ((r.email && r.email.toLowerCase() === targetKey) || r.name.toLowerCase() === targetKey) {
+            if (!foundUser) foundUser = r;
+            if (r.revoked) {
+              entries.push(`  - ${b.coverTitle}: Acceso revocado`);
+            } else {
+              const modeTxt = r.accessType === 'view' ? 'Solo lectura' : 'Leer y escribir';
+              const expTxt = isEntryPermanent(r)
+                ? 'Permanente'
+                : new Date(Number(r.expiry)).toLocaleString('es-MX');
+              entries.push(`  - ${b.coverTitle}: ${modeTxt} (Vigencia: ${expTxt})`);
+            }
+          }
+        });
+      });
+      if (!foundUser) return;
+      const appName = (appSettings.appName || 'NOIR').trim();
+      const pageUrl = location.href.split('#')[0];
+      const summary = foundUser.lastChangeSummary || 'Se actualizaron tus permisos y vigencias.';
+      const subj = encodeURIComponent(`${appName}: Actualización de permisos (${foundUser.name})`);
+      const bodyLines = [
+        `Hola ${foundUser.name},`,
+        '',
+        `Se han actualizado tus permisos en ${appName}:`,
+        '',
+        `• ${summary}`,
+        '',
+        'Estado actual de libros asignados:',
+        ...entries,
+        '',
+        `Enlace de acceso: ${pageUrl}`,
+        ...getEmailSignatureLines()
+      ];
+      window.location.href = `mailto:${encodeURIComponent(foundUser.email)}?subject=${subj}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+    };
+
+    window.revokeUserByKey = async function(key) {
+      const targetKey = String(key || '').toLowerCase();
+      const ok = await customConfirm('Revocar todo el acceso', '¿Revocar TODOS los libros asignados a este consultor? Si está activo será expulsado en tiempo real.', true, 'Revocar todo', 'Cancelar');
+      if (!ok) return;
+      for (const b of libraryBooks) {
+        const prevLen = (b.recipients || []).length;
+        b.recipients = (b.recipients || []).filter(r => {
+          const rEmail = String(r.email || '').trim().toLowerCase();
+          const rName = String(r.name || '').trim().toLowerCase();
+          return !((rEmail && rEmail === targetKey) || (rName && rName === targetKey));
+        });
+        const modified = b.recipients.length !== prevLen;
+        if (modified) {
+          b.changeNotices = Array.isArray(b.changeNotices) ? b.changeNotices : [];
+          b.changeNotices.unshift({
+            id: 'chg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            recipientName: key,
+            recipientEmail: targetKey,
+            type: 'revoked',
+            detail: `Se revocó todo el acceso de ${key} en «${b.coverTitle}».`,
+            at: Date.now()
+          });
+          await syncRecipientsTableToSupabase(b.id, b.recipients);
+          await persistSpecificBook(b);
+        }
+      }
+      renderGrantedAccessRegistry();
+      renderLibraryShelves();
+      enforceConsultantAccessNow(true);
+      showToast('Acceso total revocado en tiempo real');
+    };
+
+    // Al abrir "Accesos por libro", no debe tener ningún libro marcado por defecto
+    window.openShareBookModalFor = function(initialBook = null) {
       closeEstucheDropdown();
-      if (!bookState) return;
-      $('shareBookModalTitle').textContent = bookState.coverTitle;
-      const existing = Array.isArray(bookState.recipients) ? bookState.recipients : [];
-      $('recipientsCount').value = Math.max(1, existing.length);
-      renderShareRecipientsRows(Math.max(1, existing.length), existing);
+      selectedTargetBookIds = new Set();
+      renderTargetBooksCheckboxes();
+      $('recipientsCount').value = '1';
+      renderShareRecipientsRows(1, []);
+      renderGrantedAccessRegistry();
       $('shareBookModal').classList.add('active');
+    };
+
+    function snapshotCurrentRecipientRows() {
+      const snap = [];
+      document.querySelectorAll('#recipientsList .rec-row').forEach(r => {
+        const perBook = {};
+        r.querySelectorAll('[data-book-cfg]').forEach(cfgBox => {
+          const bId = cfgBox.dataset.bookCfg;
+          const unitVal = cfgBox.querySelector('[data-bf="unit"]').value;
+          perBook[bId] = {
+            accessType: cfgBox.querySelector('[data-bf="accessType"]').value,
+            amount: cfgBox.querySelector('[data-bf="amount"]').value,
+            unit: unitVal,
+            expiry: unitVal === 'permanent' ? 'permanent' : (cfgBox.dataset.bExpiry ? Number(cfgBox.dataset.bExpiry) : null),
+            isPermanent: unitVal === 'permanent' || cfgBox.dataset.bPerm === '1',
+            keepExpiry: cfgBox.querySelector('[data-bf="keepExpiry"]')?.checked ?? false
+          };
+        });
+
+        snap.push({
+          id: r.dataset.recId || null,
+          name: r.querySelector('[data-f="name"]').value,
+          email: r.querySelector('[data-f="email"]').value,
+          pin: r.dataset.uPin || '',
+          pinRevealed: r.dataset.uPinRevealed === '1',
+          pinSent: r.dataset.uPinSent === '1',
+          passwordHash: r.dataset.uPasswordHash || null,
+          plainPasswordHint: r.dataset.uPlainPasswordHint || null,
+          faceDescriptor: r.dataset.uFaceDescriptor ? JSON.parse(r.dataset.uFaceDescriptor) : null,
+          faceThumb: r.dataset.uFaceThumb || null,
+          lastChangeSummary: r.dataset.uLastChange || '',
+          perBook
+        });
+      });
+      return snap;
     }
 
     function renderShareRecipientsRows(count, prefill = null) {
       const list = $('recipientsList');
-      const currentSnap = [];
-      if (!prefill) {
-        list.querySelectorAll('.rec-row').forEach(r => {
-          currentSnap.push({
-            id: r.dataset.recId || null,
-            name: r.querySelector('[data-f="name"]').value,
-            email: r.querySelector('[data-f="email"]').value,
-            accessType: r.querySelector('[data-f="accessType"]').value,
-            amount: r.querySelector('[data-f="amount"]').value,
-            unit: r.querySelector('[data-f="unit"]').value,
-            pin: r.dataset.pin || generatePin(8),
-            pinSent: r.dataset.pinSent === '1',
-            passwordHash: r.dataset.passwordHash || null,
-            faceDescriptor: r.dataset.faceDescriptor ? JSON.parse(r.dataset.faceDescriptor) : null,
-            faceThumb: r.dataset.faceThumb || null,
-            expiry: r.dataset.expiry ? Number(r.dataset.expiry) : null
-          });
-        });
-      } else {
-        prefill.forEach(p => {
-          currentSnap.push({
-            id: p.id || ('rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
-            name: p.name || '',
-            email: p.email || '',
-            accessType: p.accessType || 'edit',
-            amount: '24',
-            unit: 'hours',
-            pin: p.pin || (p.passwordHash ? '' : generatePin(8)),
-            pinSent: !!p.pinSent,
-            passwordHash: p.passwordHash || null,
-            faceDescriptor: p.faceDescriptor || null,
-            faceThumb: p.faceThumb || null,
-            expiry: p.expiry || null
-          });
-        });
-      }
+      const currentSnap = Array.isArray(prefill) ? prefill : snapshotCurrentRecipientRows();
+      const activeBooks = libraryBooks.filter(b => selectedTargetBookIds.has(b.id));
 
       list.innerHTML = '';
       for (let i = 0; i < count; i++) {
-        const item = currentSnap[i] || {
+        const raw = currentSnap[i] || {
           id: 'rec_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
-          name: '', email: '', accessType: 'edit', amount: '24', unit: 'hours',
-          pin: generatePin(8), pinSent: false, passwordHash: null, faceDescriptor: null, faceThumb: null, expiry: null
+          name: '',
+          email: '',
+          pin: '',
+          pinRevealed: false,
+          pinSent: false,
+          passwordHash: null,
+          plainPasswordHint: null,
+          faceDescriptor: null,
+          faceThumb: null,
+          lastChangeSummary: '',
+          perBook: {}
         };
 
-        const isReg = !!(item.passwordHash || item.faceDescriptor);
-        const statusBadge = isReg
-          ? `<span class="text-[11px] font-semibold text-emerald-500"><i class="fas fa-check-circle"></i> Activado</span>`
-          : `<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border" style="background:var(--bg-elev); border-color:var(--line-2);">
-               <span class="text-[11px] opacity-75">PIN:</span>
-               <code class="selectable-pin font-mono font-bold text-xs text-sky-500">${esc(item.pin)}</code>
-               <button type="button" onclick="copyPinToClipboard('${esc(item.pin)}')" class="text-xs px-1.5 py-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10" title="Copiar PIN sin espacios">
-                 <i class="fas fa-copy"></i>
-               </button>
-             </div>`;
+        const globalUser = (raw.email || raw.name) ? findExistingUserAcrossBooks(raw.email, raw.name) : null;
+        const item = {
+          ...raw,
+          pin: raw.pin || globalUser?.pin || '',
+          pinRevealed: raw.pinRevealed || !!globalUser?.pin,
+          pinSent: raw.pinSent || !!globalUser?.pinSent,
+          passwordHash: raw.passwordHash || globalUser?.passwordHash || null,
+          plainPasswordHint: raw.plainPasswordHint || globalUser?.plainPasswordHint || null,
+          faceDescriptor: raw.faceDescriptor || globalUser?.faceDescriptor || null,
+          faceThumb: raw.faceThumb || globalUser?.faceThumb || null,
+          lastChangeSummary: raw.lastChangeSummary || globalUser?.lastChangeSummary || ''
+        };
+
+        const isUserRegistered = !!(item.passwordHash || item.faceDescriptor);
+        let userStatusHtml = '';
+        if (isUserRegistered) {
+          userStatusHtml = `<span class="text-[11px] font-semibold text-emerald-500"><i class="fas fa-check-circle"></i> Usuario activado</span>`;
+        } else if (item.pin && item.pinRevealed) {
+          userStatusHtml = `
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg border" style="background:var(--bg-elev); border-color:var(--line-2);">
+              <span class="text-[11px] opacity-75">PIN usuario:</span>
+              <input type="text" readonly value="${esc(item.pin)}" onclick="this.select()" class="selectable-pin font-mono font-bold text-xs text-sky-500 bg-transparent border-0 outline-none w-24 text-center">
+              <button type="button" onclick="copyPinToClipboard('${esc(item.pin)}', this.previousElementSibling)" class="text-xs px-1 hover:opacity-75" title="Copiar PIN"><i class="fas fa-copy"></i></button>
+            </div>
+            <button type="button" class="btn btn-secondary !h-7 !px-2.5 !text-[11px] send-user-pin-btn"><i class="fas fa-envelope"></i> ${item.pinSent ? 'Reenviar PIN' : 'Enviar PIN'}</button>
+          `;
+        } else {
+          userStatusHtml = `<span class="text-[11px] opacity-75"><i class="fas fa-eye-slash"></i> PIN de usuario se mostrará al guardar</span>`;
+        }
 
         const row = document.createElement('div');
-        row.className = 'rec-row p-3 rounded-2xl border flex flex-col gap-2';
+        row.className = 'rec-row p-3 rounded-2xl border flex flex-col gap-2.5';
         row.style.cssText = 'background:var(--bg-sunk); border-color:var(--line);';
         row.dataset.recId = item.id;
-        row.dataset.pin = item.pin || '';
-        row.dataset.pinSent = item.pinSent ? '1' : '0';
-        if (item.passwordHash) row.dataset.passwordHash = item.passwordHash;
-        if (item.faceDescriptor) row.dataset.faceDescriptor = JSON.stringify(item.faceDescriptor);
-        if (item.faceThumb) row.dataset.faceThumb = item.faceThumb;
-        if (item.expiry) row.dataset.expiry = String(item.expiry);
+        row.dataset.uPin = item.pin || '';
+        row.dataset.uPinRevealed = item.pinRevealed ? '1' : '0';
+        row.dataset.uPinSent = item.pinSent ? '1' : '0';
+        row.dataset.uLastChange = item.lastChangeSummary || '';
+        if (item.passwordHash) row.dataset.uPasswordHash = item.passwordHash;
+        if (item.plainPasswordHint) row.dataset.uPlainPasswordHint = item.plainPasswordHint;
+        if (item.faceDescriptor) row.dataset.uFaceDescriptor = JSON.stringify(item.faceDescriptor);
+        if (item.faceThumb) row.dataset.uFaceThumb = item.faceThumb;
 
         row.innerHTML = `
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <strong class="text-xs">Consultor ${i + 1}</strong>
-            <div class="flex items-center gap-2">
-              ${statusBadge}
-              ${!isReg ? `<button type="button" class="btn btn-secondary !h-7 !px-2.5 !text-[11px] send-pin-mail-btn"><i class="fas fa-envelope"></i> Enviar PIN</button>` : ''}
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${userStatusHtml}
+              ${item.lastChangeSummary ? `<button type="button" class="btn btn-primary !h-7 !px-2.5 !text-[11px] send-user-changes-btn"><i class="fas fa-paper-plane"></i> Enviar cambios</button>` : ''}
+              <button type="button" class="btn btn-danger !h-7 !px-2.5 !text-[11px] revoke-rec-btn" title="Revocar acceso en los libros seleccionados">
+                <i class="fas fa-user-slash"></i> Revocar
+              </button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <input type="text" data-f="name" placeholder="Nombre del consultor" value="${esc(item.name)}" class="px-3 py-1.5 rounded-lg border text-xs outline-none" style="background:var(--bg-elev); border-color:var(--line-2); color:var(--text);">
             <input type="email" data-f="email" placeholder="correo@empresa.com" value="${esc(item.email)}" class="px-3 py-1.5 rounded-lg border text-xs outline-none" style="background:var(--bg-elev); border-color:var(--line-2); color:var(--text);">
           </div>
-          <div class="grid grid-cols-3 gap-2">
-            <select data-f="accessType" class="px-2.5 py-1.5 rounded-lg border text-xs outline-none" style="background:var(--bg-elev); border-color:var(--line-2); color:var(--text);">
-              <option value="edit" ${item.accessType === 'edit' ? 'selected' : ''}>Leer y escribir</option>
-              <option value="view" ${item.accessType === 'view' ? 'selected' : ''}>Solo lectura</option>
-            </select>
-            <input type="number" data-f="amount" min="1" max="3650" value="${esc(item.amount)}" class="px-2.5 py-1.5 rounded-lg border text-xs outline-none" style="background:var(--bg-elev); border-color:var(--line-2); color:var(--text);">
-            <select data-f="unit" class="px-2.5 py-1.5 rounded-lg border text-xs outline-none" style="background:var(--bg-elev); border-color:var(--line-2); color:var(--text);">
-              <option value="minutes" ${item.unit === 'minutes' ? 'selected' : ''}>Minutos</option>
-              <option value="hours" ${item.unit === 'hours' ? 'selected' : ''}>Horas</option>
-              <option value="days" ${item.unit === 'days' ? 'selected' : ''}>Días</option>
-            </select>
-          </div>
+          <div class="per-book-configs flex flex-col gap-2 mt-1"></div>
         `;
 
-        const mailBtn = row.querySelector('.send-pin-mail-btn');
-        if (mailBtn) {
-          mailBtn.onclick = () => {
+        const sendUserPinBtn = row.querySelector('.send-user-pin-btn');
+        if (sendUserPinBtn) {
+          sendUserPinBtn.onclick = () => {
             const cName = row.querySelector('[data-f="name"]').value.trim() || 'Consultor';
             const cEmail = row.querySelector('[data-f="email"]').value.trim();
-            if (!cEmail) { customAlert('Correo requerido', 'Ingresa el correo del consultor antes de enviar el PIN.'); return; }
-            row.dataset.pinSent = '1';
+            if (!cEmail) { customAlert('Correo requerido', 'Ingresa el correo del consultor.'); return; }
+            row.dataset.uPinSent = '1';
+            const appName = (appSettings.appName || 'NOIR').trim();
             const pageUrl = location.href.split('#')[0];
-            const subj = encodeURIComponent(`${appSettings.appName || 'NOIR'}: Acceso al libro «${bookState.coverTitle}» con PIN de un solo uso`);
-            const body = encodeURIComponent(
-              `Hola ${cName},\n\n` +
-              `Se te ha compartido el libro «${bookState.coverTitle}» en ${appSettings.appName || 'NOIR'}.\n\n` +
-              `Tu PIN de activación (un solo uso): ${item.pin}\n\n` +
-              `Pasos para ingresar:\n` +
-              `1. Abre la aplicación: ${pageUrl}\n` +
-              `2. Selecciona el perfil Consultor\n` +
-              `3. Selecciona tu nombre (${cName}) e introduce el PIN: ${item.pin}\n` +
-              `4. Configura tu reconocimiento facial y/o contraseña personal\n\n` +
-              `Nota: El PIN se invalida automáticamente tras tu primer acceso.`
+            const detailsLines = activeBooks.map(b => `  - ${b.coverTitle}`);
+            const subj = encodeURIComponent(`${appName}: Invitación de acceso (PIN de un solo uso)`);
+            const bodyLines = [
+              `Hola ${cName},`,
+              '',
+              `Se te ha asignado acceso como Consultor en ${appName}.`,
+              '',
+              `Tu PIN de activación (un solo uso): ${item.pin}`,
+              '',
+              'Instrucciones de ingreso:',
+              `1. Abre la aplicación: ${pageUrl}`,
+              '2. Selecciona el perfil "Consultor"',
+              `3. Elige tu nombre (${cName}) e ingresa el PIN: ${item.pin}`,
+              '4. Configura tu reconocimiento facial y contraseña personal',
+              '',
+              'Libros asignados:',
+              ...detailsLines,
+              ...getEmailSignatureLines()
+            ];
+            window.location.href = `mailto:${encodeURIComponent(cEmail)}?subject=${subj}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+          };
+        }
+
+        const sendChangesRowBtn = row.querySelector('.send-user-changes-btn');
+        if (sendChangesRowBtn) {
+          sendChangesRowBtn.onclick = () => {
+            const cEmail = row.querySelector('[data-f="email"]').value.trim() || item.email;
+            if (!cEmail) { customAlert('Correo requerido', 'Ingresa el correo del consultor.'); return; }
+            sendUserChangesByKey(cEmail);
+          };
+        }
+
+        const perBookContainer = row.querySelector('.per-book-configs');
+
+        activeBooks.forEach(bk => {
+          const savedInBook = (bk.recipients || []).find(r =>
+            !r.revoked && (
+              (item.email && r.email && r.email.toLowerCase() === item.email.toLowerCase()) ||
+              (item.name && r.name && r.name.toLowerCase() === item.name.toLowerCase())
+            )
+          );
+          const snapCfg = (item.perBook && item.perBook[bk.id]) ? item.perBook[bk.id] : null;
+          const savedPerm = savedInBook ? isEntryPermanent(savedInBook) : false;
+          const baseEu = savedInBook ? expiryToAmountUnit(savedInBook) : { amount: '24', unit: 'hours' };
+
+          const cfg = {
+            accessType: snapCfg?.accessType || savedInBook?.accessType || 'edit',
+            amount: snapCfg?.amount || baseEu.amount,
+            unit: snapCfg?.unit || baseEu.unit,
+            expiry: snapCfg?.expiry ?? savedInBook?.expiry ?? null,
+            isPermanent: snapCfg?.isPermanent ?? savedPerm,
+            keepExpiry: snapCfg?.keepExpiry ?? false
+          };
+
+          const isPermNow = cfg.unit === 'permanent' || cfg.isPermanent;
+          const hasFutureExp = !isPermNow && cfg.expiry && Number(cfg.expiry) > Date.now();
+          const expStr = hasFutureExp ? new Date(Number(cfg.expiry)).toLocaleString('es-MX', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '';
+
+          const box = document.createElement('div');
+          box.className = 'p-2.5 rounded-xl border flex flex-col gap-2';
+          box.style.cssText = 'background:var(--bg-elev); border-color:var(--line-2);';
+          box.dataset.bookCfg = bk.id;
+          box.dataset.bPerm = isPermNow ? '1' : '0';
+          if (cfg.expiry && cfg.expiry !== 'permanent') box.dataset.bExpiry = String(cfg.expiry);
+
+          box.innerHTML = `
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs font-bold text-sky-500"><i class="fas fa-book"></i> ${esc(bk.coverTitle)}</span>
+              <span class="text-[11px] font-semibold opacity-75" data-live-book-cd="${bk.id}">${esc(formatRemainingShort(cfg.expiry, isPermNow))}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <select data-bf="accessType" class="px-2 py-1 rounded-lg border text-xs outline-none" style="background:var(--bg-sunk); border-color:var(--line-2); color:var(--text);">
+                <option value="edit" ${cfg.accessType === 'edit' ? 'selected' : ''}>Leer y escribir</option>
+                <option value="view" ${cfg.accessType === 'view' ? 'selected' : ''}>Solo lectura</option>
+              </select>
+              <input type="number" data-bf="amount" min="1" max="3650" value="${esc(cfg.amount)}" class="px-2 py-1 rounded-lg border text-xs outline-none ${isPermNow ? 'opacity-50 pointer-events-none' : ''}" style="background:var(--bg-sunk); border-color:var(--line-2); color:var(--text);">
+              <select data-bf="unit" class="px-2 py-1 rounded-lg border text-xs outline-none" style="background:var(--bg-sunk); border-color:var(--line-2); color:var(--text);">
+                <option value="minutes" ${cfg.unit === 'minutes' ? 'selected' : ''}>Minutos</option>
+                <option value="hours" ${cfg.unit === 'hours' ? 'selected' : ''}>Horas</option>
+                <option value="days" ${cfg.unit === 'days' ? 'selected' : ''}>Días</option>
+                <option value="permanent" ${cfg.unit === 'permanent' ? 'selected' : ''}>Permanente</option>
+              </select>
+            </div>
+            ${hasFutureExp ? `
+              <label class="inline-flex items-center gap-1.5 text-[11px] opacity-80 cursor-pointer">
+                <input type="checkbox" data-bf="keepExpiry" ${cfg.keepExpiry ? 'checked' : ''} style="accent-color:var(--accent);">
+                <span>Conservar plazo actual (vence ${esc(expStr)})</span>
+              </label>` : ''}
+          `;
+
+          const unitSel = box.querySelector('[data-bf="unit"]');
+          const amtInp = box.querySelector('[data-bf="amount"]');
+          unitSel.onchange = () => {
+            const p = unitSel.value === 'permanent';
+            box.dataset.bPerm = p ? '1' : '0';
+            amtInp.classList.toggle('opacity-50', p);
+            amtInp.classList.toggle('pointer-events-none', p);
+          };
+
+          perBookContainer.appendChild(box);
+        });
+
+        const revokeBtn = row.querySelector('.revoke-rec-btn');
+        if (revokeBtn) {
+          revokeBtn.onclick = async () => {
+            const cName = row.querySelector('[data-f="name"]').value.trim() || `Consultor ${i + 1}`;
+            const cEmail = row.querySelector('[data-f="email"]').value.trim().toLowerCase();
+            const booksToRevoke = activeBooks.length > 0 ? activeBooks : libraryBooks;
+            const ok = await customConfirm(
+              'Revocar acceso',
+              `¿Revocar el acceso de ${cName} en ${activeBooks.length > 0 ? 'los libros seleccionados' : 'todos sus libros'}? Si está dentro será expulsado en tiempo real.`,
+              true,
+              'Revocar',
+              'Cancelar'
             );
-            window.location.href = `mailto:${encodeURIComponent(cEmail)}?subject=${subj}&body=${body}`;
+            if (!ok) return;
+
+            const targetUserKey = (cEmail || cName).toLowerCase();
+            for (const b of booksToRevoke) {
+              const prevLen = (b.recipients || []).length;
+              b.recipients = (b.recipients || []).filter(r => {
+                const rEmail = String(r.email || '').trim().toLowerCase();
+                const rName = String(r.name || '').trim().toLowerCase();
+                const matchesThisConsultant = (targetUserKey && (rEmail === targetUserKey || rName === targetKey)) || (r.id && r.id === item.id);
+                return !matchesThisConsultant;
+              });
+              const modified = b.recipients.length !== prevLen;
+              if (modified) {
+                b.changeNotices = Array.isArray(b.changeNotices) ? b.changeNotices : [];
+                b.changeNotices.unshift({
+                  id: 'chg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                  recipientName: cName,
+                  recipientEmail: cEmail,
+                  type: 'revoked',
+                  detail: `Se revocó el acceso de ${cName} al libro «${b.coverTitle}».`,
+                  at: Date.now()
+                });
+                await syncRecipientsTableToSupabase(b.id, b.recipients);
+                await persistSpecificBook(b);
+              }
+            }
+
+            const snap = snapshotCurrentRecipientRows().filter((_, idx) => idx !== i);
+            const nextCount = Math.max(1, snap.length);
+            $('recipientsCount').value = nextCount;
+            renderShareRecipientsRows(nextCount, snap);
+            renderGrantedAccessRegistry();
+            renderLibraryShelves();
+            enforceConsultantAccessNow(true);
+            showToast(`Acceso de ${cName} revocado`);
           };
         }
 
@@ -2268,14 +3103,22 @@
       }
     }
 
-    $('recipientsCount').addEventListener('input', (e) => {
+    $('recipientsCount').addEventListener('input', e => {
       const val = Math.max(1, Math.min(20, parseInt(e.target.value, 10) || 1));
       renderShareRecipientsRows(val);
     });
 
+    // Guardar cambios y limpiar el formulario para la siguiente captura
     $('confirmShareBookBtn').onclick = async () => {
+      const targetIds = Array.from(selectedTargetBookIds);
+      if (!targetIds.length) {
+        customAlert('Libro requerido', 'Selecciona al menos un libro.');
+        return;
+      }
+
       const rows = document.querySelectorAll('#recipientsList .rec-row');
-      const finalRecs = [];
+      const parsedPersons = [];
+
       for (const r of rows) {
         const name = r.querySelector('[data-f="name"]').value.trim();
         const email = r.querySelector('[data-f="email"]').value.trim().toLowerCase();
@@ -2284,41 +3127,289 @@
           customAlert('Datos incompletos', 'Cada consultor debe tener nombre y correo electrónico.');
           return;
         }
-        const accessType = r.querySelector('[data-f="accessType"]').value;
-        const amt = Math.max(1, parseInt(r.querySelector('[data-f="amount"]').value, 10) || 24);
-        const unit = r.querySelector('[data-f="unit"]').value;
-        const mult = unit === 'days' ? 86400000 : (unit === 'minutes' ? 60000 : 3600000);
-        const expiryMs = r.dataset.expiry && Number(r.dataset.expiry) > Date.now()
-          ? Number(r.dataset.expiry)
-          : (Date.now() + amt * mult);
 
-        finalRecs.push({
-          id: r.dataset.recId,
+        const existingUser = findExistingUserAcrossBooks(email, name);
+        const isReg = !!(r.dataset.uPasswordHash || r.dataset.uFaceDescriptor || existingUser?.passwordHash || existingUser?.faceDescriptor);
+        const singleUserPin = isReg ? '' : (r.dataset.uPin || existingUser?.pin || generatePin(8));
+
+        const bookMap = {};
+        r.querySelectorAll('[data-book-cfg]').forEach(cfgBox => {
+          const bId = cfgBox.dataset.bookCfg;
+          const accessType = cfgBox.querySelector('[data-bf="accessType"]').value;
+          const unit = cfgBox.querySelector('[data-bf="unit"]').value;
+          const keepCb = cfgBox.querySelector('[data-bf="keepExpiry"]');
+          const existingExp = cfgBox.dataset.bExpiry ? Number(cfgBox.dataset.bExpiry) : null;
+          const wasPerm = cfgBox.dataset.bPerm === '1';
+          const amt = Math.max(1, parseInt(cfgBox.querySelector('[data-bf="amount"]').value, 10) || 24);
+
+          let expiryVal;
+          let isPerm;
+          let finalAmt = amt;
+          let finalUnit = unit;
+          if (keepCb && keepCb.checked && (wasPerm || (existingExp && existingExp > Date.now()))) {
+            isPerm = wasPerm;
+            expiryVal = wasPerm ? 'permanent' : existingExp;
+          } else {
+            isPerm = unit === 'permanent';
+            expiryVal = computeExpiryValue(amt, unit);
+          }
+
+          bookMap[bId] = { accessType, expiry: expiryVal, isPermanent: isPerm, durationAmount: finalAmt, durationUnit: finalUnit };
+        });
+
+        parsedPersons.push({
+          id: existingUser?.id || r.dataset.recId || ('rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
           name,
           email,
-          accessType,
-          pin: r.dataset.pin || null,
-          pinSent: r.dataset.pinSent === '1',
-          passwordHash: r.dataset.passwordHash || null,
-          faceDescriptor: r.dataset.faceDescriptor ? JSON.parse(r.dataset.faceDescriptor) : null,
-          faceThumb: r.dataset.faceThumb || null,
-          expiry: expiryMs
+          pin: singleUserPin,
+          pinRevealed: !isReg,
+          pinSent: r.dataset.uPinSent === '1' || !!existingUser?.pinSent,
+          passwordHash: existingUser?.passwordHash || r.dataset.uPasswordHash || null,
+          plainPasswordHint: existingUser?.plainPasswordHint || r.dataset.uPlainPasswordHint || null,
+          faceDescriptor: existingUser?.faceDescriptor || (r.dataset.uFaceDescriptor ? JSON.parse(r.dataset.uFaceDescriptor) : null),
+          faceThumb: existingUser?.faceThumb || r.dataset.uFaceThumb || null,
+          lastChangeSummary: existingUser?.lastChangeSummary || r.dataset.uLastChange || '',
+          perBook: bookMap
         });
       }
 
-      bookState.recipients = finalRecs;
-      $('shareBookModal').classList.remove('active');
-      await syncRecipientsTableToSupabase(bookState.id, finalRecs);
-      await saveBookImmediate(true);
-      showToast('Accesos y PINs guardados en la nube');
+      if (parsedPersons.length === 0) {
+        customAlert('Sin consultores', 'Completa el nombre y correo de al menos un consultor.');
+        return;
+      }
+
+      const saveBtn = $('confirmShareBookBtn');
+      saveBtn.disabled = true;
+
+      try {
+        // 1. Mantener coherente el PIN único del usuario en otros libros donde ya existía
+        for (const person of parsedPersons) {
+          for (const b of libraryBooks) {
+            if (targetIds.includes(b.id)) continue;
+            let touched = false;
+            (b.recipients || []).forEach(r => {
+              if ((r.email && r.email.toLowerCase() === person.email) || r.name.toLowerCase() === person.name.toLowerCase()) {
+                r.pin = person.pin;
+                r.pinRevealed = person.pinRevealed;
+                if (person.passwordHash) r.passwordHash = person.passwordHash;
+                if (person.plainPasswordHint) r.plainPasswordHint = person.plainPasswordHint;
+                if (person.faceDescriptor) r.faceDescriptor = person.faceDescriptor;
+                if (person.faceThumb) r.faceThumb = person.faceThumb;
+                touched = true;
+              }
+            });
+            if (touched) {
+              await syncRecipientsTableToSupabase(b.id, b.recipients);
+              await persistSpecificBook(b);
+            }
+          }
+        }
+
+        // 2. Guardar o actualizar cada libro seleccionado con su plazo y modo individual
+        for (const bId of targetIds) {
+          const b = libraryBooks.find(item => item.id === bId);
+          if (!b) continue;
+          const prevList = Array.isArray(b.recipients) ? [...b.recipients] : [];
+          const notices = Array.isArray(b.changeNotices) ? [...b.changeNotices] : [];
+
+          parsedPersons.forEach(person => {
+            const bCfg = person.perBook[bId] || { accessType: 'edit', expiry: Date.now() + 86400000, isPermanent: false, durationAmount: 24, durationUnit: 'hours' };
+            const existingIdx = prevList.findIndex(p =>
+              (p.email && p.email.toLowerCase() === person.email) || p.name.toLowerCase() === person.name.toLowerCase()
+            );
+
+            let changeSummaryForPerson = person.lastChangeSummary || '';
+
+            if (existingIdx >= 0) {
+              const prev = prevList[existingIdx];
+              const changes = [];
+              if (prev.revoked) {
+                changes.push('Acceso reactivado');
+              }
+              if ((prev.accessType || 'edit') !== bCfg.accessType) {
+                changes.push(`Modo: ${bCfg.accessType === 'view' ? 'Solo lectura' : 'Leer y escribir'}`);
+              }
+              const wasPerm = isEntryPermanent(prev);
+              const nowPerm = !!bCfg.isPermanent;
+              if (wasPerm !== nowPerm || (!nowPerm && Math.abs((Number(prev.expiry) || 0) - (Number(bCfg.expiry) || 0)) > 15000)) {
+                const expDesc = nowPerm
+                  ? 'Permanente'
+                  : new Date(Number(bCfg.expiry)).toLocaleString('es-MX', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+                changes.push(`Vigencia: ${expDesc}`);
+              }
+              if (changes.length > 0) {
+                const detailStr = `${person.name} en «${b.coverTitle}»: ${changes.join(' · ')}`;
+                changeSummaryForPerson = detailStr;
+                notices.unshift({
+                  id: 'chg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                  recipientName: person.name,
+                  recipientEmail: person.email,
+                  type: 'updated',
+                  detail: detailStr,
+                  at: Date.now()
+                });
+              }
+
+              prevList[existingIdx] = {
+                ...prev,
+                name: person.name,
+                email: person.email,
+                accessType: bCfg.accessType,
+                expiry: bCfg.expiry,
+                isPermanent: bCfg.isPermanent,
+                durationAmount: bCfg.durationAmount,
+                durationUnit: bCfg.durationUnit,
+                pin: person.pin,
+                pinRevealed: person.pinRevealed,
+                pinSent: person.pinSent,
+                passwordHash: person.passwordHash,
+                plainPasswordHint: person.plainPasswordHint,
+                faceDescriptor: person.faceDescriptor,
+                faceThumb: person.faceThumb,
+                lastChangeSummary: changeSummaryForPerson,
+                revoked: false
+              };
+            } else {
+              prevList.push({
+                id: `${person.id}_${bId}`,
+                name: person.name,
+                email: person.email,
+                accessType: bCfg.accessType,
+                expiry: bCfg.expiry,
+                isPermanent: bCfg.isPermanent,
+                durationAmount: bCfg.durationAmount,
+                durationUnit: bCfg.durationUnit,
+                pin: person.pin,
+                pinRevealed: person.pinRevealed,
+                pinSent: person.pinSent,
+                passwordHash: person.passwordHash,
+                plainPasswordHint: person.plainPasswordHint,
+                faceDescriptor: person.faceDescriptor,
+                faceThumb: person.faceThumb,
+                lastChangeSummary: changeSummaryForPerson,
+                revoked: false
+              });
+            }
+            person.lastChangeSummary = changeSummaryForPerson;
+          });
+
+          b.recipients = prevList;
+          b.changeNotices = notices.slice(0, 40);
+          if (bookState && bookState.id === b.id) {
+            bookState.recipients = prevList;
+            bookState.changeNotices = b.changeNotices;
+          }
+          await syncRecipientsTableToSupabase(b.id, prevList);
+          await persistSpecificBook(b);
+        }
+
+        // Limpiar el formulario tras guardar cambios
+        selectedTargetBookIds = new Set();
+        renderTargetBooksCheckboxes();
+        $('recipientsCount').value = '1';
+        renderShareRecipientsRows(1, []);
+        renderGrantedAccessRegistry();
+        renderLibraryShelves();
+        enforceConsultantAccessNow(true);
+        showToast('Cambios guardados y formulario limpiado');
+      } catch (err) {
+        console.error('Error guardando accesos:', err);
+        const detail = err?.message || err?.details || JSON.stringify(err);
+        customAlert('Error al guardar en Supabase', `Detalle técnico: ${detail}`, 'fa-exclamation-triangle');
+      } finally {
+        saveBtn.disabled = false;
+      }
     };
+
+    $('notifyChangesBtn').onclick = async () => {
+      const targetIds = Array.from(selectedTargetBookIds);
+      const relevantBooks = targetIds.length ? libraryBooks.filter(b => targetIds.includes(b.id)) : libraryBooks;
+      const allNotices = [];
+      relevantBooks.forEach(b => {
+        (b.changeNotices || []).forEach(n => allNotices.push({ book: b, notice: n }));
+      });
+
+      if (!allNotices.length) {
+        customAlert('Sin cambios pendientes', 'No se han registrado modificaciones de plazos, modos o revocamientos recientes.', 'fa-bell');
+        return;
+      }
+
+      const itemsHtml = allNotices.slice(0, 8).map(({ book, notice }) => {
+        const iconColor = notice.type === 'revoked' ? 'text-red-500' : 'text-sky-500';
+        const mailLink = notice.recipientEmail
+          ? `<button type="button" class="btn btn-secondary !h-6 !px-2 !text-[10.5px]" onclick="sendChangeNotificationEmail('${encodeURIComponent(notice.recipientEmail)}', '${encodeURIComponent(notice.recipientName)}', '${encodeURIComponent(book.coverTitle)}', '${encodeURIComponent(notice.detail)}')">
+               <i class="fas fa-envelope"></i> Enviar cambios
+             </button>`
+          : '';
+        return `<div class="p-2.5 rounded-xl border text-left flex items-center justify-between gap-2" style="background:var(--bg-sunk); border-color:var(--line);">
+          <div class="text-xs">
+            <div class="font-semibold ${iconColor}">${esc(notice.detail)}</div>
+            <div class="text-[10.5px] opacity-65">${new Date(notice.at).toLocaleString('es-MX')}</div>
+          </div>
+          ${mailLink}
+        </div>`;
+      }).join('');
+
+      customAlert('Avisos de cambios en accesos', `<div class="flex flex-col gap-2 max-h-64 overflow-y-auto">${itemsHtml}</div>`, 'fa-bell');
+    };
+
+    window.sendChangeNotificationEmail = function(emailEnc, nameEnc, bookEnc, detailEnc) {
+      const email = decodeURIComponent(emailEnc);
+      const name = decodeURIComponent(nameEnc);
+      const bookTitle = decodeURIComponent(bookEnc);
+      const detail = decodeURIComponent(detailEnc);
+      const appName = (appSettings.appName || 'NOIR').trim();
+      const pageUrl = location.href.split('#')[0];
+      const subj = encodeURIComponent(`${appName}: Aviso de cambios en «${bookTitle}»`);
+      const bodyLines = [
+        `Hola ${name},`,
+        '',
+        `Te informamos sobre una actualización en tu acceso dentro de ${appName}:`,
+        '',
+        `• Detalle: ${detail}`,
+        `• Fecha: ${new Date().toLocaleString('es-MX')}`,
+        '',
+        `Enlace de acceso: ${pageUrl}`,
+        ...getEmailSignatureLines()
+      ];
+      window.location.href = `mailto:${encodeURIComponent(email)}?subject=${subj}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+    };
+
+    let omitRecipientsColumnFallback = false;
+
+    async function persistSpecificBook(bookObj) {
+      const idx = libraryBooks.findIndex(b => b.id === bookObj.id);
+      if (idx >= 0) libraryBooks[idx] = { ...bookObj };
+      await saveBookLocal(bookObj);
+      lastLocalSaveTimestamp = Date.now();
+      setCloudStatus('syncing', 'Sincronizando...');
+
+      let row = mapBookToRow(bookObj);
+      if (omitRecipientsColumnFallback) delete row.recipients;
+
+      let { error } = await supabaseClient.from('noir_books').upsert(row, { onConflict: 'id' });
+
+      if (error && (error.code === 'PGRST204' || String(error.message || '').includes('recipients'))) {
+        omitRecipientsColumnFallback = true;
+        delete row.recipients;
+        const retry = await supabaseClient.from('noir_books').upsert(row, { onConflict: 'id' });
+        error = retry.error;
+      }
+
+      if (error) {
+        setCloudStatus('error', error.message || 'Error de sincronización');
+        throw error;
+      }
+      setCloudStatus('ok', 'Sincronizado en tiempo real');
+    }
 
     async function syncRecipientsTableToSupabase(bookId, recs) {
       try {
         await supabaseClient.from('noir_book_recipients').delete().eq('book_id', bookId);
-        if (recs.length > 0) {
-          const rows = recs.map(r => ({
-            id: r.id,
+        const activeOnly = (recs || []).filter(r => !r.revoked);
+        if (activeOnly.length > 0) {
+          const rows = activeOnly.map(r => ({
+            id: `${bookId}_${r.email || r.id}`,
             book_id: bookId,
             recipient_name: r.name,
             recipient_email: r.email,
@@ -2328,7 +3419,7 @@
             password_hash: r.passwordHash || null,
             face_descriptor: r.faceDescriptor || null,
             face_thumb: r.faceThumb || null,
-            expiry_at: r.expiry ? new Date(r.expiry).toISOString() : null,
+            expiry_at: (!isEntryPermanent(r) && r.expiry) ? new Date(Number(r.expiry)).toISOString() : null,
             registered_at: r.passwordHash ? new Date().toISOString() : null
           }));
           await supabaseClient.from('noir_book_recipients').upsert(rows);
@@ -2339,10 +3430,49 @@
     }
 
     // =========================================================================
-    // 8. REGISTRO Y LOGIN GLOBAL DE CONSULTOR ANTES DE ENTRAR A LA BIBLIOTECA
+    // 8. ACCESO DE CONSULTOR + VIGENCIA EN VIVO + EXPULSIÓN INMEDIATA
     // =========================================================================
+    function getActiveEntriesForConsultant(identity) {
+      if (!identity) return [];
+      const idEmail = String(identity.email || '').trim().toLowerCase();
+      const idName = String(identity.name || '').trim().toLowerCase();
+      const entries = [];
+      libraryBooks.forEach(book => {
+        (book.recipients || []).forEach(rec => {
+          const rEmail = String(rec.email || '').trim().toLowerCase();
+          const rName = String(rec.name || '').trim().toLowerCase();
+          const samePerson = (idEmail && rEmail && rEmail === idEmail) ||
+            (!idEmail && idName && rName && rName === idName);
+          if (samePerson && !isRecipientExpired(rec)) {
+            entries.push({ book, rec });
+          }
+        });
+      });
+      return entries;
+    }
+
+    function updateConsultantLiveValidityBanner() {
+      if (!isAuthenticated || userRole !== 'consultant' || !authenticatedConsultantIdentity) return;
+      const entries = getActiveEntriesForConsultant(authenticatedConsultantIdentity);
+      if (entries.length === 0) return;
+
+      if (bookState && !$('bookWrapper').classList.contains('hidden')) {
+        const match = entries.find(e => e.book.id === bookState.id);
+        if (match) {
+          const cd = formatRemainingCountdown(match.rec, bookState.id);
+          $('rolePillText').textContent = `Consultor: ${authenticatedConsultantIdentity.name} · ${cd}`;
+          return;
+        }
+      }
+
+      const timed = entries.filter(e => !isEntryPermanent(e.rec) && e.rec.expiry);
+      const nextLabel = timed.length > 0
+        ? formatExpiryDiffMs(Math.min(...timed.map(e => Number(e.rec.expiry))), false)
+        : 'Permanente';
+      $('rolePillText').textContent = `Consultor: ${authenticatedConsultantIdentity.name} · ${nextLabel}`;
+    }
+
     async function startConsultantGlobalLogin() {
-      // Recopilar todos los consultores asignados a cualquier libro en la nube
       try {
         const latestBooks = await fetchAllBooksFromCloud();
         if (latestBooks.length > 0) libraryBooks = latestBooks;
@@ -2358,11 +3488,10 @@
       });
 
       if (allEntries.length === 0) {
-        customAlert('Sin accesos disponibles', 'Actualmente no hay libros compartidos vigentes para consultores.', 'fa-folder-open');
+        customAlert('Sin accesos disponibles', 'No tienes libros vigentes asignados o tu plazo ha vencido.', 'fa-clock');
         return;
       }
 
-      // Agrupar por correo/nombre de consultor
       const uniqueConsultants = [];
       const seenEmails = new Set();
       allEntries.forEach(({ book, rec }) => {
@@ -2383,8 +3512,10 @@
         const st = c.hasRegistered
           ? '<span class="text-emerald-500 text-[11px] font-semibold">Registrado</span>'
           : '<span class="text-amber-500 text-[11px] font-semibold">Activar con PIN</span>';
+        const cdTxt = formatRemainingCountdown(c.sampleRec);
         return `<button type="button" class="btn btn-secondary w-full justify-between !rounded-xl mb-2" data-pick-global-rec="${idx}">
-          <span class="font-semibold">${esc(c.name)}</span>${st}
+          <span class="font-semibold">${esc(c.name)}</span>
+          <span class="flex items-center gap-2"><span class="text-[10.5px] font-mono opacity-75">${esc(cdTxt)}</span>${st}</span>
         </button>`;
       }).join('');
 
@@ -2442,26 +3573,25 @@
         return activateGlobalConsultantWithPin(consultantInfo, enteredPin);
       }
 
-      // Buscar coincidencia del PIN en los libros asignados a este consultor
       const cleanEntered = enteredPin.toUpperCase();
       let matchedRec = null;
       libraryBooks.forEach(b => {
         (b.recipients || []).forEach(r => {
           const samePerson = (r.email && consultantInfo.email && r.email.toLowerCase() === consultantInfo.email.toLowerCase()) || r.name === consultantInfo.name;
-          if (samePerson && r.pin && String(r.pin).trim().toUpperCase() === cleanEntered) {
+          if (samePerson && r.pin && String(r.pin).trim().toUpperCase() === cleanEntered && !isRecipientExpired(r)) {
             matchedRec = r;
           }
         });
       });
 
       if (!matchedRec) {
-        customAlert('PIN incorrecto', 'El PIN ingresado no coincide con ninguno de tus libros asignados.', 'fa-times-circle');
+        customAlert('PIN incorrecto', 'El PIN ingresado no coincide o el plazo ya expiró.', 'fa-times-circle');
         return;
       }
 
       const useFace = await customConfirm(
         'Configura tu acceso personal',
-        `PIN válido. Elige cómo deseas proteger tu cuenta de Consultor:\n\n• Rostro + contraseña personal\n• Solo contraseña personal`,
+        'PIN válido. Elige cómo deseas proteger tu cuenta de Consultor:\n\n• Rostro + contraseña personal\n• Solo contraseña personal',
         false,
         'Rostro + contraseña',
         'Solo contraseña'
@@ -2496,29 +3626,30 @@
       }
 
       const pwdHash = hashPassword(pwd);
+      const encodedHint = btoa(unescape(encodeURIComponent(pwd)));
       if (faceThumb && String(faceThumb).startsWith('data:')) {
         try {
           faceThumb = await uploadDataUrlToStorage(`recipients/cons_${Date.now()}.jpg`, faceThumb);
         } catch (e) {}
       }
 
-      // Actualizar todas las asignaciones vigentes de este consultor y quemar el PIN
       for (const b of libraryBooks) {
         let modified = false;
         (b.recipients || []).forEach(r => {
           const samePerson = (r.email && consultantInfo.email && r.email.toLowerCase() === consultantInfo.email.toLowerCase()) || r.name === consultantInfo.name;
           if (samePerson && !isRecipientExpired(r)) {
-            r.pin = null;
+            r.pin = '';
+            r.pinRevealed = false;
             r.passwordHash = pwdHash;
+            r.plainPasswordHint = encodedHint;
             if (faceDescriptor) r.faceDescriptor = faceDescriptor;
             if (faceThumb) r.faceThumb = faceThumb;
-            unlockedConsultantBookRecs[b.id] = r;
             modified = true;
           }
         });
         if (modified) {
           await syncRecipientsTableToSupabase(b.id, b.recipients);
-          await supabaseClient.from('noir_books').upsert(mapBookToRow(b), { onConflict: 'id' });
+          await persistSpecificBook(b);
         }
       }
 
@@ -2537,7 +3668,6 @@
           const res = await openFaceScanOverlay('verify-recipient');
           pendingRecipientDescriptor = null;
           if (res && res.ok) {
-            markAllMatchingBooksUnlocked(consultantInfo);
             completeLoginAsConsultant({ name: consultantInfo.name, email: consultantInfo.email });
           } else {
             customAlert('No reconocido', 'No se pudo verificar tu rostro. Intenta con tu contraseña.', 'fa-times-circle');
@@ -2549,22 +3679,73 @@
       const pwd = await customPrompt('Contraseña personal', `Hola ${consultantInfo.name}, ingresa tu contraseña:`, '', true);
       if (pwd === null) return;
       if (verifyPassword(pwd, rec.passwordHash)) {
-        markAllMatchingBooksUnlocked(consultantInfo);
         completeLoginAsConsultant({ name: consultantInfo.name, email: consultantInfo.email });
       } else {
         customAlert('Contraseña incorrecta', 'La contraseña no coincide.', 'fa-times-circle');
       }
     }
 
-    function markAllMatchingBooksUnlocked(consultantInfo) {
-      libraryBooks.forEach(b => {
-        (b.recipients || []).forEach(r => {
-          const samePerson = (r.email && consultantInfo.email && r.email.toLowerCase() === consultantInfo.email.toLowerCase()) || r.name === consultantInfo.name;
-          if (samePerson && !isRecipientExpired(r)) {
-            unlockedConsultantBookRecs[b.id] = r;
-          }
+    function startConsultantRealtimeEnforcement() {
+      if (consultantAccessWatchTimer) clearInterval(consultantAccessWatchTimer);
+      updateConsultantLiveValidityBanner();
+      consultantAccessWatchTimer = setInterval(() => {
+        enforceConsultantAccessNow(true);
+      }, 1000);
+    }
+
+    // Cuando se revocan permisos, si ya no tiene libros vigentes lo manda directo al módulo de selección de usuario;
+    // si aún le quedan otros libros y estaba dentro del libro revocado, lo saca del libro y le avisa.
+    function enforceConsultantAccessNow(announce = false) {
+      if (!isAuthenticated || userRole !== 'consultant' || !authenticatedConsultantIdentity) return;
+
+      updateConsultantLiveValidityBanner();
+      const myActiveEntries = getActiveEntriesForConsultant(authenticatedConsultantIdentity);
+
+      if (myActiveEntries.length === 0) {
+        logoutToRoleGate({
+          title: 'Acceso revocado o plazo vencido',
+          text: 'Tus permisos fueron revocados por el administrador o tu plazo de vigencia ha vencido. Has sido redirigido a la selección de usuario.',
+          icon: 'fa-user-slash'
         });
-      });
+        return;
+      }
+
+      if (bookState && !$('bookWrapper').classList.contains('hidden')) {
+        const currentBook = libraryBooks.find(b => b.id === bookState.id);
+        if (!currentBook) {
+          showLibraryView();
+          if (announce) customAlert('Libro eliminado', 'El administrador eliminó este libro.', 'fa-trash');
+          return;
+        }
+
+        const idEmail = String(authenticatedConsultantIdentity.email || '').trim().toLowerCase();
+        const idName = String(authenticatedConsultantIdentity.name || '').trim().toLowerCase();
+        const rec = (currentBook.recipients || []).find(r => {
+          const rEmail = String(r.email || '').trim().toLowerCase();
+          const rName = String(r.name || '').trim().toLowerCase();
+          return (idEmail && rEmail === idEmail) || (!idEmail && idName && rName === idName);
+        });
+
+        if (!rec || isRecipientExpired(rec)) {
+          showLibraryView();
+          if (announce) {
+            customAlert(
+              'Acceso revocado o plazo vencido',
+              'Tu acceso a este libro fue revocado o su vigencia ha terminado.',
+              'fa-clock'
+            );
+          }
+          return;
+        }
+
+        const shouldBeReadOnly = rec.accessType === 'view';
+        if (Boolean(bookState.readOnly) !== shouldBeReadOnly) {
+          bookState.readOnly = shouldBeReadOnly;
+          $('floatingDock').classList.toggle('collapsed', shouldBeReadOnly);
+          renderSpread();
+          showToast(shouldBeReadOnly ? 'Permiso cambiado a: Solo lectura' : 'Permiso cambiado a: Leer y escribir');
+        }
+      }
     }
 
     // =========================================================================
@@ -2600,9 +3781,35 @@
       } catch (e) { return []; }
     }
 
+    function getSavedShelfPositionsMap() {
+      try {
+        return JSON.parse(localStorage.getItem('noir_shelf_positions_v1') || '{}');
+      } catch (e) { return {}; }
+    }
+
+    function saveShelfPositionsMap() {
+      const map = {};
+      libraryBooks.forEach(b => {
+        if (Number.isInteger(b.shelfLevel) && Number.isInteger(b.shelfCol)) {
+          map[b.id] = { shelfLevel: b.shelfLevel, shelfCol: b.shelfCol };
+        }
+      });
+      try {
+        localStorage.setItem('noir_shelf_positions_v1', JSON.stringify(map));
+      } catch (e) {}
+      if (appSettings && typeof appSettings === 'object') {
+        appSettings.shelfPositions = map;
+      }
+    }
+
     function mapRowToBook(row) {
+      const savedPos = (appSettings?.shelfPositions && appSettings.shelfPositions[row.id])
+        || getSavedShelfPositionsMap()[row.id]
+        || {};
       return {
         id: row.id,
+        shelfLevel: Number.isInteger(row.shelf_level) ? row.shelf_level : savedPos.shelfLevel,
+        shelfCol: Number.isInteger(row.shelf_col) ? row.shelf_col : savedPos.shelfCol,
         coverTitle: row.cover_title || 'NOIR',
         spineColor: row.spine_color || '#18181b',
         accentColor: row.accent_color || '#a1a1aa',
@@ -2616,6 +3823,7 @@
         soundEnabled: row.sound_enabled !== undefined ? Boolean(row.sound_enabled) : true,
         pages: Array.isArray(row.pages) ? row.pages : [],
         recipients: Array.isArray(row.recipients) ? row.recipients : [],
+        changeNotices: Array.isArray(row.change_notices) ? row.change_notices : [],
         createdAt: row.created_at || row.updated_at || '',
         updatedAt: row.updated_at || ''
       };
@@ -2644,7 +3852,34 @@
     async function fetchAllBooksFromCloud() {
       const { data, error } = await supabaseClient.from('noir_books').select('*');
       if (error) throw error;
-      const list = (data || []).map(mapRowToBook);
+
+      let recRows = [];
+      try {
+        const resRec = await supabaseClient.from('noir_book_recipients').select('*');
+        if (!resRec.error && Array.isArray(resRec.data)) recRows = resRec.data;
+      } catch (e) {}
+
+      const list = (data || []).map(row => {
+        const book = mapRowToBook(row);
+        if ((!book.recipients || book.recipients.length === 0) && recRows.length > 0) {
+          const fromTable = recRows.filter(r => r.book_id === book.id).map(r => ({
+            id: r.id,
+            name: r.recipient_name,
+            email: r.recipient_email,
+            accessType: r.access_type || 'edit',
+            pin: r.activation_pin_enc || '',
+            pinRevealed: !!r.activation_pin_enc,
+            pinSent: !!r.invite_sent,
+            passwordHash: r.password_hash || null,
+            faceDescriptor: r.face_descriptor || null,
+            faceThumb: r.face_thumb || null,
+            expiry: r.expiry_at ? new Date(r.expiry_at).getTime() : null,
+            revoked: false
+          }));
+          if (fromTable.length > 0) book.recipients = fromTable;
+        }
+        return book;
+      });
       list.sort((a, b) => (a.createdAt || a.id).localeCompare(b.createdAt || b.id));
       return list;
     }
@@ -2688,8 +3923,15 @@
       setCloudStatus('syncing', 'Guardando en nube...');
 
       try {
-        const row = mapBookToRow(bookState);
-        const { error } = await supabaseClient.from('noir_books').upsert(row, { onConflict: 'id' });
+        let row = mapBookToRow(bookState);
+        if (omitRecipientsColumnFallback) delete row.recipients;
+        let { error } = await supabaseClient.from('noir_books').upsert(row, { onConflict: 'id' });
+        if (error && (error.code === 'PGRST204' || String(error.message || '').includes('recipients'))) {
+          omitRecipientsColumnFallback = true;
+          delete row.recipients;
+          const retry = await supabaseClient.from('noir_books').upsert(row, { onConflict: 'id' });
+          error = retry.error;
+        }
         if (error) throw error;
         setCloudStatus('ok', 'Sincronizado en tiempo real');
       } catch (err) {
@@ -2704,7 +3946,7 @@
     }
 
     function triggerAutoSave() {
-      if (!bookState) return;
+      if (!bookState || bookState.readOnly) return;
       pendingLocalChanges = true;
       lastLocalSaveTimestamp = Date.now();
       setCloudStatus('syncing', 'Sincronizando...');
@@ -2723,12 +3965,24 @@
 
     async function applyIncomingCloudBook(incoming) {
       const idx = libraryBooks.findIndex(b => b.id === incoming.id);
-      if (idx >= 0) libraryBooks[idx] = incoming;
-      else libraryBooks.push(incoming);
+      if (idx >= 0) {
+        const prev = libraryBooks[idx];
+        libraryBooks[idx] = {
+          ...incoming,
+          shelfLevel: Number.isInteger(incoming.shelfLevel) ? incoming.shelfLevel : prev.shelfLevel,
+          shelfCol: Number.isInteger(incoming.shelfCol) ? incoming.shelfCol : prev.shelfCol
+        };
+      } else {
+        libraryBooks.push(incoming);
+      }
       await saveBookLocal(incoming);
 
-      if (!$('libraryView').classList.contains('hidden')) {
+      if (isAuthenticated && !$('libraryView').classList.contains('hidden')) {
         renderLibraryShelves();
+      }
+
+      if (userRole === 'consultant') {
+        enforceConsultantAccessNow();
       }
 
       if (!bookState || incoming.id !== bookState.id) return;
@@ -2750,7 +4004,8 @@
       bookState = {
         ...bookState,
         ...incoming,
-        currentSpread: bookState.currentSpread
+        currentSpread: bookState.currentSpread,
+        readOnly: bookState.readOnly
       };
       ensurePagesArray();
       applyBookVisualSettings();
@@ -2780,6 +4035,7 @@
             const delId = payload.old.id;
             libraryBooks = libraryBooks.filter(b => b.id !== delId);
             if (isAuthenticated && !$('libraryView').classList.contains('hidden')) renderLibraryShelves();
+            if (userRole === 'consultant') enforceConsultantAccessNow();
             if (bookState && bookState.id === delId) {
               showLibraryView();
               showToast('Este libro fue eliminado');
@@ -2791,7 +4047,7 @@
         .on('postgres_changes', { event: '*', schema: 'public', table: 'noir_settings' }, async payload => {
           if (payload.new && payload.new.data) {
             appSettings = { ...DEFAULT_SETTINGS, ...payload.new.data };
-            localStorage.setItem('noir_settings_v2', JSON.stringify(appSettings));
+            localStorage.setItem('noir_settings_v4', JSON.stringify(appSettings));
             applyTheme(appSettings.theme);
             applyIntroSettingsUI();
             renderFaceList();
@@ -2814,13 +4070,121 @@
           for (const rb of remoteBooks) {
             await applyIncomingCloudBook(rb);
           }
+          if (userRole === 'consultant') enforceConsultantAccessNow();
         } catch (e) {}
       }, 2000);
     }
 
     // =========================================================================
-    // 10. BIBLIOTECA FILTRADA POR PERFIL (SOLO LIBROS AUTORIZADOS PARA CONSULTOR)
+    // 10. BIBLIOTECA CON MÍNIMO 3 NIVELES Y POSICIONAMIENTO EN CUALQUIER
+    //     NIVEL Y COLUMNA / ESPACIO
     // =========================================================================
+    let draggedBookId = null;
+    const MIN_SHELF_LEVELS = 3;
+
+    function computeShelfColumns() {
+      const container = $('libraryShelvesContainer');
+      const availWidth = container ? Math.max(300, container.clientWidth - 96) : Math.max(300, window.innerWidth - 120);
+      const bookSlotWidth = (isMobile ? 84 : 108) + 18;
+      return Math.max(3, Math.floor(availWidth / bookSlotWidth));
+    }
+
+    // Asignamos a cada libro { shelfLevel, shelfCol } para permitir colocarlo en cualquier fila y columna/espacio
+    function ensureBookShelfPositions(colsPerRow) {
+      const used = new Set();
+      libraryBooks.forEach((b, idx) => {
+        let lvl = Number.isInteger(b.shelfLevel) && b.shelfLevel >= 0 ? b.shelfLevel : Math.floor(idx / colsPerRow);
+        let col = Number.isInteger(b.shelfCol) && b.shelfCol >= 0 && b.shelfCol < colsPerRow ? b.shelfCol : (idx % colsPerRow);
+        let key = `${lvl}:${col}`;
+        while (used.has(key)) {
+          col++;
+          if (col >= colsPerRow) {
+            col = 0;
+            lvl++;
+          }
+          key = `${lvl}:${col}`;
+        }
+        b.shelfLevel = lvl;
+        b.shelfCol = col;
+        used.add(key);
+      });
+    }
+
+    async function placeBookAtLevelAndCol(bookId, targetLevel, targetCol) {
+      const cols = computeShelfColumns();
+      const safeLevel = Math.max(0, Number(targetLevel) || 0);
+      const safeCol = Math.max(0, Math.min(cols - 1, Number(targetCol) || 0));
+      const book = libraryBooks.find(b => b.id === bookId);
+      if (!book) return;
+
+      const occupant = libraryBooks.find(b => b.id !== bookId && b.shelfLevel === safeLevel && b.shelfCol === safeCol);
+      const prevLevel = book.shelfLevel;
+      const prevCol = book.shelfCol;
+
+      book.shelfLevel = safeLevel;
+      book.shelfCol = safeCol;
+
+      if (occupant) {
+        let curLvl = safeLevel;
+        let curCol = safeCol + 1;
+        if (curCol >= cols) { curCol = 0; curLvl++; }
+        const occupiedMap = new Set(
+          libraryBooks.filter(b => b.id !== occupant.id).map(b => `${b.shelfLevel}:${b.shelfCol}`)
+        );
+        while (occupiedMap.has(`${curLvl}:${curCol}`)) {
+          curCol++;
+          if (curCol >= cols) { curCol = 0; curLvl++; }
+        }
+        occupant.shelfLevel = curLvl;
+        occupant.shelfCol = curCol;
+      }
+
+      saveShelfPositionsMap();
+      renderLibraryShelves();
+
+      if (prevLevel !== safeLevel || prevCol !== safeCol || occupant) {
+        lastLocalSaveTimestamp = Date.now();
+        await saveBookLocal(book);
+        if (occupant) await saveBookLocal(occupant);
+        saveAppSettingsToCloud();
+        showToast(`«${book.coverTitle}» colocado en Nivel ${safeLevel + 1}, Columna ${safeCol + 1}`);
+      }
+    }
+
+    async function openMoveBookDialog(book) {
+      const cols = computeShelfColumns();
+      const maxLvl = Math.max(MIN_SHELF_LEVELS, (book.shelfLevel || 0) + 2);
+      let lvlOpts = '';
+      for (let r = 0; r < maxLvl; r++) {
+        lvlOpts += `<option value="${r}" ${(book.shelfLevel || 0) === r ? 'selected' : ''}>Nivel / Fila ${r + 1}</option>`;
+      }
+      let colOpts = '';
+      for (let c = 0; c < cols; c++) {
+        colOpts += `<option value="${c}" ${(book.shelfCol || 0) === c ? 'selected' : ''}>Columna / Espacio ${c + 1}</option>`;
+      }
+
+      const html = `
+        <div class="text-left text-xs space-y-3 mt-2">
+          <div>Elige el nivel (fila) y la columna/espacio donde deseas colocar <strong>${esc(book.coverTitle)}</strong>:</div>
+          <div>
+            <label class="block font-semibold mb-1">Nivel del librero</label>
+            <select id="dlgMoveShelfLevel" class="w-full px-3 py-2 rounded-xl border text-xs" style="background:var(--bg-sunk); border-color:var(--line-2); color:var(--text);">${lvlOpts}</select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Columna / Espacio</label>
+            <select id="dlgMoveShelfCol" class="w-full px-3 py-2 rounded-xl border text-xs" style="background:var(--bg-sunk); border-color:var(--line-2); color:var(--text);">${colOpts}</select>
+          </div>
+        </div>
+      `;
+
+      await customAlert(`Mover «${book.coverTitle}»`, html, 'fa-arrows-alt');
+      const selLvl = $('dlgMoveShelfLevel')?.value;
+      const selCol = $('dlgMoveShelfCol')?.value;
+      if (selLvl !== undefined && selCol !== undefined) {
+        await placeBookAtLevelAndCol(book.id, Number(selLvl), Number(selCol));
+      }
+    }
+
     function showLibraryView() {
       if (!isAuthenticated) return;
       closeEstucheDropdown();
@@ -2865,14 +4229,7 @@
     function getVisibleBooksForCurrentUser() {
       if (userRole === 'admin') return libraryBooks;
       if (!authenticatedConsultantIdentity) return [];
-      const idEmail = (authenticatedConsultantIdentity.email || '').toLowerCase();
-      const idName = authenticatedConsultantIdentity.name || '';
-      return libraryBooks.filter(book => {
-        return (book.recipients || []).some(r => {
-          const samePerson = (r.email && idEmail && r.email.toLowerCase() === idEmail) || r.name === idName;
-          return samePerson && !isRecipientExpired(r);
-        });
-      });
+      return getActiveEntriesForConsultant(authenticatedConsultantIdentity).map(entry => entry.book);
     }
 
     function renderLibraryShelves() {
@@ -2882,94 +4239,242 @@
       const isAdmin = userRole === 'admin';
       $('createBookForm').style.display = isAdmin ? 'flex' : 'none';
       $('librarySubtitleHeader').textContent = isAdmin
-        ? 'Selecciona un libro en el librero o crea uno nuevo por tema'
+        ? 'Arrastra un libro a cualquier fila o columna del librero, o usa el botón de mover'
         : `Libros autorizados para ${authenticatedConsultantIdentity?.name || 'Consultor'}`;
 
       const booksToShow = getVisibleBooksForCurrentUser();
+      const colsPerRow = computeShelfColumns();
+      ensureBookShelfPositions(colsPerRow);
 
-      if (!booksToShow.length) {
-        container.innerHTML = `<div class="text-center text-zinc-200 text-xs py-12">No tienes libros asignados en este momento.</div>`;
-        return;
-      }
+      let maxBookLevel = 0;
+      booksToShow.forEach(b => {
+        if ((b.shelfLevel || 0) > maxBookLevel) maxBookLevel = b.shelfLevel || 0;
+      });
+      const totalLevels = Math.max(MIN_SHELF_LEVELS, maxBookLevel + 1);
 
-      const perShelf = isMobile ? 3 : 7;
-      for (let s = 0; s < booksToShow.length; s += perShelf) {
-        const shelfBooks = booksToShow.slice(s, s + perShelf);
+      for (let lvl = 0; lvl < totalLevels; lvl++) {
         const shelfEl = document.createElement('div');
         shelfEl.className = 'bookshelf-row';
+        shelfEl.style.display = 'grid';
+        shelfEl.style.gridTemplateColumns = `repeat(${colsPerRow}, minmax(${isMobile ? '80px' : '104px'}, 1fr))`;
+        shelfEl.style.justifyItems = 'center';
+        shelfEl.style.alignItems = 'end';
 
-        shelfBooks.forEach(book => {
-          const card = document.createElement('div');
-          card.className = 'spine-book-card';
-          const c = book.spineColor || '#18181b';
-          card.style.background = `linear-gradient(90deg, rgba(0,0,0,0.45) 0%, ${c} 22%, ${c} 82%, rgba(0,0,0,0.55) 100%)`;
+        for (let col = 0; col < colsPerRow; col++) {
+          const slotEl = document.createElement('div');
+          slotEl.className = 'shelf-slot w-full h-[208px] flex items-end justify-center relative rounded-lg transition-colors';
+          slotEl.dataset.level = String(lvl);
+          slotEl.dataset.col = String(col);
 
           if (isAdmin) {
-            const delBtn = document.createElement('button');
-            delBtn.type = 'button';
-            delBtn.className = 'spine-delete-btn';
-            delBtn.innerHTML = '✕';
-            delBtn.title = 'Eliminar libro';
-            delBtn.onclick = async ev => {
+            slotEl.addEventListener('dragover', ev => {
+              ev.preventDefault();
+              slotEl.style.background = 'rgba(56, 189, 248, 0.16)';
+              slotEl.style.outline = '1.5px dashed rgba(56, 189, 248, 0.75)';
+            });
+            slotEl.addEventListener('dragleave', () => {
+              slotEl.style.background = '';
+              slotEl.style.outline = '';
+            });
+            slotEl.addEventListener('drop', async ev => {
+              ev.preventDefault();
               ev.stopPropagation();
-              if (libraryBooks.length <= 1) {
-                showToast('Debe quedar al menos un libro en la biblioteca');
-                return;
-              }
-              const ok = await customConfirm('Eliminar libro', `¿Eliminar permanentemente «${book.coverTitle}»?`, true);
-              if (!ok) return;
-              libraryBooks = libraryBooks.filter(b => b.id !== book.id);
-              renderLibraryShelves();
-              await supabaseClient.from('noir_books').delete().eq('id', book.id);
-              showToast(`Libro "${book.coverTitle}" eliminado`);
-            };
-            card.appendChild(delBtn);
+              slotEl.style.background = '';
+              slotEl.style.outline = '';
+              const idToMove = draggedBookId || (ev.dataTransfer && ev.dataTransfer.getData('text/plain'));
+              if (!idToMove) return;
+              draggedBookId = null;
+              await placeBookAtLevelAndCol(idToMove, lvl, col);
+            });
           }
 
-          const topBand = document.createElement('div');
-          topBand.className = 'spine-band';
-          topBand.style.backgroundColor = book.accentColor || '#a1a1aa';
+          const book = booksToShow.find(b => b.shelfLevel === lvl && b.shelfCol === col);
+          if (book) {
+            const card = document.createElement('div');
+            card.className = 'spine-book-card';
+            const c = book.spineColor || '#18181b';
+            card.style.background = `linear-gradient(90deg, rgba(0,0,0,0.45) 0%, ${c} 22%, ${c} 82%, rgba(0,0,0,0.55) 100%)`;
 
-          const titleEl = document.createElement('div');
-          titleEl.className = 'spine-title';
-          titleEl.style.color = '#f4f4f5';
-          titleEl.textContent = book.coverTitle || 'SIN TÍTULO';
+            // Variación sutil y natural de altura y ancho para que parezca un librero real
+            let hash = 0;
+            for (let k = 0; k < book.id.length; k++) hash = ((hash << 5) - hash) + book.id.charCodeAt(k);
+            const sizePresets = isMobile
+              ? [{ w: 76, h: 158 }, { w: 82, h: 170 }, { w: 86, h: 178 }, { w: 78, h: 164 }, { w: 84, h: 174 }]
+              : [{ w: 96, h: 188 }, { w: 106, h: 204 }, { w: 112, h: 214 }, { w: 100, h: 196 }, { w: 108, h: 208 }];
+            const preset = sizePresets[Math.abs(hash) % sizePresets.length];
+            card.style.width = `${preset.w}px`;
+            card.style.height = `${preset.h}px`;
 
-          const bottomBand = document.createElement('div');
-          bottomBand.className = 'spine-band';
-          bottomBand.style.backgroundColor = book.accentColor || '#a1a1aa';
+            let wasDraggedRecently = false;
 
-          card.appendChild(topBand);
-          card.appendChild(titleEl);
-          card.appendChild(bottomBand);
-
-          const recCount = (book.recipients || []).length;
-          if (isAdmin && recCount > 0) {
-            const badge = document.createElement('div');
-            badge.className = 'spine-badge-shared';
-            badge.innerHTML = `<i class="fas fa-users"></i> ${recCount}`;
-            card.appendChild(badge);
-          }
-
-          card.onclick = () => {
             if (isAdmin) {
-              openBookInStage(book, false);
-            } else {
-              const rec = (book.recipients || []).find(r =>
-                ((r.email && authenticatedConsultantIdentity?.email && r.email.toLowerCase() === authenticatedConsultantIdentity.email.toLowerCase()) ||
-                r.name === authenticatedConsultantIdentity?.name) && !isRecipientExpired(r)
-              );
-              if (!rec) {
-                customAlert('Acceso expirado', 'Ya no tienes acceso vigente a este libro.', 'fa-clock');
-                renderLibraryShelves();
-                return;
-              }
-              openBookInStage(book, rec.accessType === 'view');
-            }
-          };
+              // Arrastre personalizado 100% opaco (sin transparencia fantasma del navegador)
+              card.addEventListener('pointerdown', ev => {
+                if (ev.button !== 0 || ev.target.closest('button')) return;
+                const startX = ev.clientX;
+                const startY = ev.clientY;
+                let dragging = false;
+                let ghost = null;
+                let hoveredSlot = null;
 
-          shelfEl.appendChild(card);
-        });
+                const onPointerMove = moveEv => {
+                  const dx = moveEv.clientX - startX;
+                  const dy = moveEv.clientY - startY;
+                  if (!dragging && Math.hypot(dx, dy) > 8) {
+                    dragging = true;
+                    wasDraggedRecently = true;
+                    draggedBookId = book.id;
+
+                    const rect = card.getBoundingClientRect();
+                    ghost = card.cloneNode(true);
+                    ghost.style.position = 'fixed';
+                    ghost.style.left = `${rect.left}px`;
+                    ghost.style.top = `${rect.top}px`;
+                    ghost.style.width = `${rect.width}px`;
+                    ghost.style.height = `${rect.height}px`;
+                    ghost.style.margin = '0';
+                    ghost.style.zIndex = '100080';
+                    ghost.style.pointerEvents = 'none';
+                    ghost.style.opacity = '1';
+                    ghost.style.transform = 'scale(1.04)';
+                    ghost.style.boxShadow = '0 18px 36px rgba(0, 0, 0, 0.78)';
+                    document.body.appendChild(ghost);
+                  }
+                  if (dragging && ghost) {
+                    const rect = card.getBoundingClientRect();
+                    ghost.style.left = `${rect.left + dx}px`;
+                    ghost.style.top = `${rect.top + dy}px`;
+
+                    const under = document.elementFromPoint(moveEv.clientX, moveEv.clientY);
+                    const slot = under ? under.closest('.shelf-slot') : null;
+                    if (hoveredSlot && hoveredSlot !== slot) {
+                      hoveredSlot.style.background = '';
+                      hoveredSlot.style.outline = '';
+                    }
+                    hoveredSlot = slot;
+                    if (hoveredSlot) {
+                      hoveredSlot.style.background = 'rgba(56, 189, 248, 0.16)';
+                      hoveredSlot.style.outline = '1.5px dashed rgba(56, 189, 248, 0.75)';
+                    }
+                  }
+                };
+
+                const onPointerUp = async () => {
+                  window.removeEventListener('pointermove', onPointerMove);
+                  window.removeEventListener('pointerup', onPointerUp);
+                  if (ghost) {
+                    ghost.remove();
+                    ghost = null;
+                  }
+                  if (hoveredSlot) {
+                    hoveredSlot.style.background = '';
+                    hoveredSlot.style.outline = '';
+                    const targetLvl = Number(hoveredSlot.dataset.level);
+                    const targetCol = Number(hoveredSlot.dataset.col);
+                    draggedBookId = null;
+                    await placeBookAtLevelAndCol(book.id, targetLvl, targetCol);
+                  } else {
+                    draggedBookId = null;
+                  }
+                  setTimeout(() => { wasDraggedRecently = false; }, 60);
+                };
+
+                window.addEventListener('pointermove', onPointerMove);
+                window.addEventListener('pointerup', onPointerUp);
+              });
+
+              const topActions = document.createElement('div');
+              topActions.className = 'spine-actions-top';
+
+              const shareBtn = document.createElement('button');
+              shareBtn.type = 'button';
+              shareBtn.className = 'spine-mini-btn bg-sky-600';
+              shareBtn.innerHTML = '<i class="fas fa-users-cog"></i>';
+              shareBtn.title = 'Compartir / Editar / Revocar accesos';
+              shareBtn.onclick = ev => {
+                ev.stopPropagation();
+                openShareBookModalFor(book);
+              };
+
+              const moveBtn = document.createElement('button');
+              moveBtn.type = 'button';
+              moveBtn.className = 'spine-mini-btn bg-zinc-700';
+              moveBtn.innerHTML = '<i class="fas fa-arrows-alt"></i>';
+              moveBtn.title = 'Elegir nivel y columna';
+              moveBtn.onclick = async ev => {
+                ev.stopPropagation();
+                await openMoveBookDialog(book);
+              };
+
+              const delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              delBtn.className = 'spine-mini-btn bg-red-600';
+              delBtn.innerHTML = '✕';
+              delBtn.title = 'Eliminar libro';
+              delBtn.onclick = async ev => {
+                ev.stopPropagation();
+                const ok = await customConfirm('Eliminar libro', `¿Eliminar permanentemente «${book.coverTitle}»?`, true);
+                if (!ok) return;
+                libraryBooks = libraryBooks.filter(b => b.id !== book.id);
+                renderLibraryShelves();
+                await supabaseClient.from('noir_books').delete().eq('id', book.id);
+                showToast(`Libro "${book.coverTitle}" eliminado`);
+              };
+
+              topActions.appendChild(shareBtn);
+              topActions.appendChild(moveBtn);
+              topActions.appendChild(delBtn);
+              card.appendChild(topActions);
+            }
+
+            const topBand = document.createElement('div');
+            topBand.className = 'spine-band';
+            topBand.style.backgroundColor = book.accentColor || '#a1a1aa';
+
+            const titleEl = document.createElement('div');
+            titleEl.className = 'spine-title';
+            titleEl.style.color = '#f4f4f5';
+            titleEl.textContent = book.coverTitle || 'SIN TÍTULO';
+
+            const bottomBand = document.createElement('div');
+            bottomBand.className = 'spine-band';
+            bottomBand.style.backgroundColor = book.accentColor || '#a1a1aa';
+
+            card.appendChild(topBand);
+            card.appendChild(titleEl);
+            card.appendChild(bottomBand);
+
+            const activeRecsCount = (book.recipients || []).filter(r => !isRecipientExpired(r)).length;
+            if (isAdmin && activeRecsCount > 0) {
+              const badge = document.createElement('div');
+              badge.className = 'spine-badge-shared';
+              badge.innerHTML = `<i class="fas fa-users"></i> ${activeRecsCount}`;
+              card.appendChild(badge);
+            }
+
+            card.onclick = () => {
+              if (wasDraggedRecently) return;
+              if (isAdmin) {
+                openBookInStage(book, false);
+              } else {
+                const rec = (book.recipients || []).find(r =>
+                  ((r.email && authenticatedConsultantIdentity?.email && r.email.toLowerCase() === authenticatedConsultantIdentity.email.toLowerCase()) ||
+                  r.name === authenticatedConsultantIdentity?.name) && !isRecipientExpired(r)
+                );
+                if (!rec) {
+                  customAlert('Acceso revocado o vencido', 'Ya no tienes acceso vigente a este libro.', 'fa-clock');
+                  renderLibraryShelves();
+                  return;
+                }
+                openBookInStage(book, rec.accessType === 'view');
+              }
+            };
+
+            slotEl.appendChild(card);
+          }
+
+          shelfEl.appendChild(slotEl);
+        }
 
         container.appendChild(shelfEl);
       }
@@ -2983,11 +4488,26 @@
       const title = inputEl.value.trim();
       if (!title) return;
 
+      const cols = computeShelfColumns();
+      ensureBookShelfPositions(cols);
+      const occupied = new Set(libraryBooks.map(b => `${b.shelfLevel}:${b.shelfCol}`));
+      let freeLvl = 0, freeCol = 0;
+      while (occupied.has(`${freeLvl}:${freeCol}`)) {
+        freeCol++;
+        if (freeCol >= cols) { freeCol = 0; freeLvl++; }
+      }
+
       const newId = 'book_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-      const newBook = createDefaultBook(newId, title, colorEl.value || '#18181b');
+      const newBook = {
+        ...createDefaultBook(newId, title, colorEl.value || '#18181b'),
+        shelfLevel: freeLvl,
+        shelfCol: freeCol
+      };
       libraryBooks.push(newBook);
+      saveShelfPositionsMap();
       inputEl.value = '';
       renderLibraryShelves();
+      saveAppSettingsToCloud();
 
       bookState = newBook;
       await saveBookImmediate(true);
@@ -2996,7 +4516,7 @@
     });
 
     // =========================================================================
-    // 11. MOTOR DEL LIBRO HIPERREALISTA (PÁGINAS, AUTO-AJUSTE DE LETRA, 3D)
+    // 11. MOTOR DEL LIBRO HIPERREALISTA
     // =========================================================================
     const AudioEngine = {
       ctx: null,
@@ -3545,7 +5065,7 @@
     }
 
     // =========================================================================
-    // 12. EVENTOS DE ESTUCHE, CONFIGURACIÓN, REGISTRO INICIAL ADMIN Y CONTROLES
+    // 12. EVENTOS DE ESTUCHE, REGISTROS DE CONSULTORES Y CONTROLES
     // =========================================================================
     function closeEstucheDropdown() { $('estucheDropdown').classList.remove('open'); }
     $('toggleEstucheBtn').onclick = e => {
@@ -3561,8 +5081,9 @@
     $('libraryBtn').onclick = showLibraryView;
     $('openLibraryFromEstucheBtn').onclick = showLibraryView;
 
-    $('estucheSharePinBtn').onclick = openShareBookModal;
-    $('dockSharePinBtn').onclick = openShareBookModal;
+    $('estucheSharePinBtn').onclick = () => openShareBookModalFor(bookState);
+    $('dockSharePinBtn').onclick = () => openShareBookModalFor(bookState);
+    $('libraryMultiAccessBtn').onclick = () => openShareBookModalFor(libraryBooks[0]);
     $('cancelShareBookBtn').onclick = () => $('shareBookModal').classList.remove('active');
 
     $('estucheSettingsBtn').onclick = () => {
@@ -3581,10 +5102,10 @@
         document.querySelectorAll('#settingsNav button').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         document.querySelectorAll('#settingsModal [data-panel]').forEach(p => p.classList.toggle('hidden', p.dataset.panel !== btn.dataset.section));
+        if (btn.dataset.section === 'logs') renderLogsUI();
       };
     });
 
-    // Inputs de Apariencia / Tema (Claro / Oscuro / Automático)
     $('themeSelect').onchange = e => {
       appSettings.theme = e.target.value;
       applyTheme(appSettings.theme);
@@ -3596,7 +5117,6 @@
     };
     $('accentColorInput').onchange = saveAppSettingsToCloud;
 
-    // Inputs de Configuración de Intro
     $('appNameInput').addEventListener('change', e => { appSettings.appName = e.target.value.trim() || 'NOIR'; saveAppSettingsToCloud(); });
     $('introTextInput').addEventListener('change', e => { appSettings.introText = e.target.value; saveAppSettingsToCloud(); });
     $('introLogoSizeInput').addEventListener('input', e => { appSettings.introLogoSize = Number(e.target.value); applyIntroSettingsUI(); });
@@ -3628,12 +5148,12 @@
     };
 
     $('clearFacesBtn').onclick = async () => {
-      const ok = await customConfirm('Eliminar rostros', '¿Eliminar todos los rostros de administrador?', true);
-      if (ok) {
-        appSettings.faces = [];
-        await saveAppSettingsToCloud();
-        renderFaceList();
-      }
+      const authorized = await verifyAdminPasswordPrompt('eliminar TODOS los rostros de administrador');
+      if (!authorized) return;
+      appSettings.faces = [];
+      await saveAppSettingsToCloud();
+      renderFaceList();
+      showToast('Todos los rostros fueron eliminados');
     };
 
     $('cameraToggle').onchange = e => {
@@ -3651,22 +5171,103 @@
       showToast('Contraseña de respaldo guardada');
     };
 
+    window.inspectOrResetConsultantPassword = async function(bookId, recId) {
+      const book = libraryBooks.find(b => b.id === bookId);
+      if (!book) return;
+      const rec = (book.recipients || []).find(r => r.id === recId);
+      if (!rec) return;
+
+      const authorized = await verifyAdminPasswordPrompt(`acceder a la contraseña de ${rec.name}`);
+      if (!authorized) return;
+
+      let currentPlain = '';
+      if (rec.plainPasswordHint) {
+        try {
+          currentPlain = decodeURIComponent(escape(atob(rec.plainPasswordHint)));
+        } catch (e) {}
+      }
+
+      const infoHtml = currentPlain
+        ? `<div class="text-left text-xs space-y-2">
+             <div><strong>Consultor:</strong> ${esc(rec.name)} (${esc(rec.email)})</div>
+             <div><strong>Libro:</strong> ${esc(book.coverTitle)}</div>
+             <div class="p-2.5 rounded-xl border flex items-center justify-between" style="background:var(--bg-sunk); border-color:var(--line-2);">
+               <span>Contraseña actual: <code class="selectable-pin font-mono font-bold text-sky-500">${esc(currentPlain)}</code></span>
+               <button type="button" onclick="copyPinToClipboard('${esc(currentPlain)}')" class="btn btn-secondary btn-sm !h-6 !px-2"><i class="fas fa-copy"></i></button>
+             </div>
+             <p class="!mb-0 opacity-75">Si deseas asignarle una nueva contraseña, pulsa «Cambiar contraseña».</p>
+           </div>`
+        : `<div class="text-left text-xs space-y-2">
+             <div><strong>Consultor:</strong> ${esc(rec.name)} (${esc(rec.email)})</div>
+             <p class="!mb-0 opacity-75">Esta cuenta tiene contraseña cifrada. Puedes asignarle una nueva contraseña ahora.</p>
+           </div>`;
+
+      const wantChange = await customConfirm(`Credenciales · ${rec.name}`, infoHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), false, 'Cambiar contraseña', 'Cerrar');
+      if (currentPlain) {
+        await customAlert(`Contraseña de ${rec.name}`, infoHtml, 'fa-key');
+      }
+      if (!wantChange) return;
+
+      const newPwd = await customPrompt('Nueva contraseña para consultor', `Escribe la nueva contraseña para ${rec.name} (mín. 8 caracteres, mayúscula, minúscula y especial):`, '', true);
+      if (!newPwd) return;
+      const pErr = validateStrongPassword(newPwd);
+      if (pErr) {
+        await customAlert('Contraseña no válida', pErr, 'fa-exclamation-triangle');
+        return;
+      }
+
+      rec.passwordHash = hashPassword(newPwd);
+      rec.plainPasswordHint = btoa(unescape(encodeURIComponent(newPwd)));
+      await syncRecipientsTableToSupabase(book.id, book.recipients);
+      await persistSpecificBook(book);
+      renderLogsUI();
+      showToast(`Contraseña de ${rec.name} actualizada`);
+    };
+
     function renderLogsUI() {
       const regBox = $('registeredAccessLog');
       regBox.innerHTML = '';
-      const recs = (bookState && Array.isArray(bookState.recipients)) ? bookState.recipients.filter(r => r.passwordHash || r.faceDescriptor) : [];
-      if (!recs.length) {
-        regBox.innerHTML = '<div class="text-xs opacity-60">Sin consultores activados en este libro.</div>';
+
+      const allRegistered = [];
+      libraryBooks.forEach(b => {
+        (b.recipients || []).forEach(r => {
+          if (r.passwordHash || r.faceDescriptor) {
+            allRegistered.push({ book: b, rec: r });
+          }
+        });
+      });
+
+      if (!allRegistered.length) {
+        regBox.innerHTML = '<div class="text-xs opacity-60">Sin consultores registrados todavía.</div>';
       } else {
-        recs.forEach(r => {
+        allRegistered.forEach(({ book, rec }) => {
           const row = document.createElement('div');
-          row.className = 'flex items-center gap-2.5 p-2 rounded-xl';
+          row.className = 'flex items-center gap-2.5 p-2.5 rounded-xl';
           row.style.background = 'var(--bg-elev)';
+          const thumbHtml = rec.faceThumb
+            ? `<img src="${rec.faceThumb}" class="w-10 h-10 rounded-full object-cover cursor-zoom-in shrink-0" title="Clic para maximizar rostro">`
+            : `<div class="w-10 h-10 rounded-full bg-sky-500/15 text-sky-500 flex items-center justify-center text-xs shrink-0"><i class="fas fa-user"></i></div>`;
+          const expiredTag = isRecipientExpired(rec)
+            ? '<span class="text-[10px] text-red-500 font-semibold">Vencido</span>'
+            : `<span class="text-[10px] text-emerald-500 font-semibold">${rec.faceDescriptor ? 'Rostro + Clave' : 'Clave'}</span>`;
+
           row.innerHTML = `
-            ${r.faceThumb ? `<img src="${r.faceThumb}" class="w-8 h-8 rounded-full object-cover">` : '<div class="w-8 h-8 rounded-full bg-sky-500/15 text-sky-500 flex items-center justify-center text-xs"><i class="fas fa-user"></i></div>'}
-            <div class="flex-1 text-xs"><strong>${esc(r.name)}</strong><div class="text-[11px] opacity-65">${esc(r.email)}</div></div>
-            <span class="text-[11px] text-emerald-500 font-semibold">${r.faceDescriptor ? 'Rostro + Clave' : 'Clave'}</span>
+            ${thumbHtml}
+            <div class="flex-1 min-w-0 text-xs">
+              <div class="font-bold truncate">${esc(rec.name)}</div>
+              <div class="text-[11px] opacity-65 truncate">Libro: ${esc(book.coverTitle)} · ${esc(rec.email)}</div>
+              ${expiredTag}
+            </div>
+            <button type="button" class="btn btn-secondary !h-7 !px-2.5 !text-[11px]" title="Ver o cambiar contraseña (requiere clave de administrador)" onclick="inspectOrResetConsultantPassword('${book.id}', '${rec.id}')">
+              <i class="fas fa-key text-amber-500"></i> Clave
+            </button>
           `;
+
+          const imgEl = row.querySelector('img');
+          if (imgEl && rec.faceThumb) {
+            imgEl.onclick = () => openThumbZoom(rec.faceThumb, rec.name, `Libro: ${book.coverTitle} · ${rec.email}`);
+          }
+
           regBox.appendChild(row);
         });
       }
@@ -3677,21 +5278,31 @@
         intrBox.innerHTML = '<div class="text-xs opacity-60">Sin intentos denegados.</div>';
       } else {
         intruderLogs.forEach(it => {
+          const dateStr = new Date(it.timestamp).toLocaleString('es-MX');
           const row = document.createElement('div');
           row.className = 'flex items-center gap-2.5 p-2 rounded-xl';
           row.style.background = 'var(--bg-elev)';
           row.innerHTML = `
-            ${it.image ? `<img src="${it.image}" class="w-8 h-8 rounded-full object-cover">` : '<div class="w-8 h-8 rounded-full bg-red-500/15 text-red-500 flex items-center justify-center text-xs"><i class="fas fa-user-secret"></i></div>'}
-            <div class="flex-1 text-xs"><div>${new Date(it.timestamp).toLocaleString('es-MX')}</div><div class="text-[11px] text-red-500">Acceso denegado</div></div>
+            ${it.image ? `<img src="${it.image}" class="w-10 h-10 rounded-full object-cover cursor-zoom-in shrink-0" title="Doble clic para expandir fotografía">` : '<div class="w-10 h-10 rounded-full bg-red-500/15 text-red-500 flex items-center justify-center text-xs shrink-0"><i class="fas fa-user-secret"></i></div>'}
+            <div class="flex-1 text-xs">
+              <div class="font-semibold">${dateStr}</div>
+              <div class="text-[11px] text-red-500">Acceso denegado (${it.method === 'password' ? 'Contraseña' : 'Biometría'})</div>
+            </div>
           `;
+          const imgEl = row.querySelector('img');
+          if (imgEl && it.image) {
+            imgEl.ondblclick = () => openThumbZoom(it.image, 'Acceso denegado', dateStr);
+          }
           intrBox.appendChild(row);
         });
       }
     }
 
     $('clearIntrudersBtn').onclick = async () => {
+      const authorized = await verifyAdminPasswordPrompt('limpiar el historial de accesos denegados');
+      if (!authorized) return;
       intruderLogs = [];
-      localStorage.setItem('noir_intruders_v2', '[]');
+      localStorage.setItem('noir_intruders_v4', '[]');
       renderLogsUI();
       try { await supabaseClient.from('noir_intruder_logs').delete().neq('id', '00000000-0000-0000-0000-000000000000'); } catch (e) {}
     };
@@ -3706,9 +5317,8 @@
       $('estucheSharePinBtn').classList.toggle('hidden', !isAdmin || !bookState);
     }
 
-    $('estucheSwitchRoleBtn').onclick = logoutToRoleGate;
+    $('estucheSwitchRoleBtn').onclick = () => logoutToRoleGate();
 
-    // Registro obligatorio de Administrador Principal la primera vez (Nombre + Contraseña respaldo + Rostro)
     $('firstFaceCancelBtn').onclick = () => {
       $('firstFaceModal').classList.remove('active');
     };
@@ -3757,7 +5367,6 @@
     };
     $('passwordCancelBtn').onclick = () => $('passwordModal').classList.remove('active');
 
-    // Controles del estuche inferior
     $('toggleDockVisibilityBtn').onclick = () => {
       const hidden = $('floatingDock').classList.toggle('collapsed');
       $('toggleDockText').textContent = hidden ? 'Mostrar barra inferior' : 'Ocultar barra inferior';
@@ -3910,7 +5519,7 @@
     });
 
     // =========================================================================
-    // 13. ARRANQUE DE LA APLICACIÓN (INTRO -> SELECTOR DE PERFIL ÚNICO -> BIBLIOTECA)
+    // 13. ARRANQUE DE LA APLICACIÓN
     // =========================================================================
     window.addEventListener('load', async () => {
       lucide.createIcons();
@@ -3928,27 +5537,17 @@
           for (const b of libraryBooks) await saveBookLocal(b);
           setCloudStatus('ok', 'Sincronizado en tiempo real');
         } else {
-          const localBooks = await loadAllBooksLocal();
-          if (localBooks.length > 0) {
-            libraryBooks = localBooks;
-          } else {
-            const firstBook = createDefaultBook('libro_noir_principal', 'NOIR', '#18181b');
-            libraryBooks = [firstBook];
-            await saveBookLocal(firstBook);
-          }
-          bookState = libraryBooks[0];
-          await saveBookImmediate(true);
-          bookState = null;
+          libraryBooks = [];
+          setCloudStatus('ok', 'Sin libros aún');
         }
       } catch (err) {
         const localBooks = await loadAllBooksLocal();
-        libraryBooks = localBooks.length > 0 ? localBooks : [createDefaultBook('libro_noir_principal', 'NOIR', '#18181b')];
+        libraryBooks = localBooks.length > 0 ? localBooks : [];
         setCloudStatus('error', 'Sin conexión');
       }
 
       setupRealtimeAndAutoPull();
 
-      // Nadie entra sin registrarse/autenticarse primero: se muestra el selector de un perfil a la vez
       isAuthenticated = false;
       $('roleGateOverlay').classList.remove('hidden');
     });
