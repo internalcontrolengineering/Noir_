@@ -1,0 +1,3957 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NOIR — Biblioteca y Libro Electrónico</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Supabase JS v2 & bcryptjs -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
+
+  <!-- Google Fonts & FontAwesome / Lucide -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Dancing+Script:wght@600&family=Indie+Flower&family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Shadows+Into+Light&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --desk-bg: #161413;
+      --paper-cream: #f8f3e6;
+      --paper-edge: #e5dcc5;
+      --silver-trim: #a1a1aa;
+      --current-font: 'Caveat', cursive;
+      --current-ink: #1a2c4e;
+      --current-font-size: 24px;
+
+      /* Tema Claro por defecto */
+      --font: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      --bg: #f5f5f7;
+      --bg-elev: #ffffff;
+      --bg-sunk: #ebebef;
+      --glass: rgba(251, 251, 253, 0.85);
+      --text: #1d1d1f;
+      --text-2: #6e6e73;
+      --text-3: #86868b;
+      --line: rgba(0, 0, 0, 0.08);
+      --line-2: rgba(0, 0, 0, 0.14);
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --accent-soft: rgba(0, 113, 227, 0.12);
+      --ok: #1d9d4f;
+      --ok-soft: rgba(29, 157, 79, 0.14);
+      --warn: #c76a00;
+      --warn-soft: rgba(255, 159, 10, 0.14);
+      --danger: #d70015;
+      --danger-soft: rgba(255, 59, 48, 0.12);
+      --shadow-sm: 0 2px 8px rgba(0,0,0,.06);
+      --shadow-md: 0 8px 28px rgba(0,0,0,.09);
+      --shadow-lg: 0 24px 80px rgba(0,0,0,.22);
+      --r-xl: 26px;
+      --ease: cubic-bezier(.22, 1, .36, 1);
+      --spring: cubic-bezier(.34, 1.4, .64, 1);
+
+      --intro-logo-size: 120px;
+      --intro-text-size: 16px;
+      --intro-appname-size: 48px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c0c0e;
+      --bg-elev: #1c1c1e;
+      --bg-sunk: #2c2c2e;
+      --glass: rgba(22, 22, 24, 0.85);
+      --text: #f5f5f7;
+      --text-2: #a1a1a6;
+      --text-3: #86868b;
+      --line: rgba(255, 255, 255, 0.1);
+      --line-2: rgba(255, 255, 255, 0.18);
+      --ok: #30d158;
+      --ok-soft: rgba(48, 209, 88, 0.14);
+      --warn: #ff9f0a;
+      --warn-soft: rgba(255, 159, 10, 0.14);
+      --danger: #ff453a;
+      --danger-soft: rgba(255, 69, 58, 0.14);
+      --shadow-sm: 0 2px 8px rgba(0,0,0,.45);
+      --shadow-md: 0 8px 30px rgba(0,0,0,.55);
+      --shadow-lg: 0 30px 90px rgba(0,0,0,.78);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: var(--font);
+      background-color: var(--bg);
+      color: var(--text);
+      user-select: none;
+      transition: background-color 0.35s var(--ease), color 0.35s var(--ease);
+    }
+
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+       INTRO ANIMADO 3D
+       ===================================================================== */
+    #introOverlay {
+      position: fixed; inset: 0; z-index: 99999; background: #000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      opacity: 1; visibility: visible; transition: opacity .6s, visibility .6s; pointer-events: auto;
+    }
+    #introOverlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    #introOverlay.off { display: none !important; }
+
+    .intro-content { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transition: opacity .4s; }
+    .intro-logo {
+      width: var(--intro-logo-size); height: auto; max-height: 40vh; object-fit: contain;
+      display: block; margin: 0 auto;
+      filter: drop-shadow(0 25px 60px rgba(0,113,227,.35));
+    }
+    .intro-text {
+      margin-top: 24px; color: #fff; letter-spacing: .28em; font-size: var(--intro-text-size);
+      text-transform: uppercase; opacity: 0; animation: introFadeUp 1s .6s forwards;
+    }
+    .intro-appname {
+      font-family: 'Montserrat', sans-serif;
+      font-size: var(--intro-appname-size); font-weight: 700; color: #fff; letter-spacing: .16em;
+      text-transform: uppercase; opacity: 0; transform: translateY(10px);
+    }
+    .intro-appname.visible { animation: introNameFade 1s forwards; }
+
+    @keyframes introSpin3d {
+      0% { transform: rotateY(0deg) scale(.5); opacity: 0; }
+      20% { opacity: 1; }
+      50% { transform: rotateY(360deg) scale(1); }
+      80% { transform: rotateY(720deg) scale(1.05); }
+      100% { transform: rotateY(1080deg) scale(1); }
+    }
+    .intro-logo.animate { animation: introSpin3d 3s cubic-bezier(.25,.1,.25,1) forwards; }
+    @keyframes introFadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    @keyframes introNameFade { 0% { opacity: 0; transform: scale(.9) translateY(10px); } 100% { opacity: 1; transform: none; } }
+
+    /* =====================================================================
+       ESCRITORIO DE MADERA (ADAPTABLE A CLARO Y OSCURO)
+       ===================================================================== */
+    .wooden-desk {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(255, 250, 240, 0.45) 0%, rgba(210, 198, 182, 0.85) 85%),
+        repeating-linear-gradient(90deg, #d8cbb8 0px, #cfc0aa 18px, #dfd3c2 36px, #c8b8a0 58px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 2600px;
+      transition: background 0.4s ease;
+    }
+
+    [data-theme="dark"] .wooden-desk {
+      background:
+        radial-gradient(circle at 50% 45%, rgba(255, 240, 220, 0.12) 0%, rgba(10, 8, 7, 0.94) 85%),
+        repeating-linear-gradient(90deg, #241913 0px, #1f150f 18px, #291c15 36px, #1c120d 58px);
+    }
+
+    .wooden-desk::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0.2;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.04 0.45' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* =====================================================================
+       SELECTOR DE PERFIL IDÉNTICO A MESSENGER (UN SOLO PERFIL A LA VEZ)
+       ===================================================================== */
+    .role-gate-overlay {
+      position: fixed; inset: 0; z-index: 88;
+      background: var(--bg);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px;
+      gap: 22px;
+      transition: background 0.35s var(--ease);
+    }
+
+    .profile-switcher-bar {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px; border-radius: 980px;
+      background: var(--bg-sunk); border: 1px solid var(--line);
+      box-shadow: var(--shadow-sm);
+    }
+    .profile-switch-tab {
+      display: inline-flex; align-items: center; gap: 8px;
+      height: 36px; padding: 0 18px; border-radius: 980px;
+      font-size: 13.5px; font-weight: 500; color: var(--text-2);
+      background: transparent; border: none; cursor: pointer;
+      transition: all .25s var(--ease);
+    }
+    .profile-switch-tab:hover { color: var(--text); }
+    .profile-switch-tab.active {
+      background: var(--bg-elev); color: var(--text); font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .carousel-3d {
+      position: relative; width: 100%; max-width: 400px;
+      display: flex; justify-content: center; align-items: center;
+    }
+
+    .profile-card-3d {
+      width: 100%;
+      border-radius: var(--r-xl); cursor: pointer;
+      transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s var(--ease);
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 36px 28px 30px;
+      background: var(--bg-elev); box-shadow: var(--shadow-md); border: 1px solid var(--line);
+      overflow: hidden;
+      animation: profileCardIn .32s var(--ease);
+    }
+    .profile-card-3d.hidden { display: none !important; }
+    .profile-card-3d:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 0 0 2px var(--accent), var(--shadow-lg);
+      border-color: var(--accent);
+    }
+    @keyframes profileCardIn {
+      from { opacity: 0; transform: translateY(10px) scale(.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .card-icon {
+      width: 84px; height: 84px;
+      border-radius: 24px; display: flex; align-items: center; justify-content: center;
+      margin-bottom: 18px; flex-shrink: 0; transition: transform .3s var(--ease);
+    }
+    .profile-card-3d:hover .card-icon { transform: scale(1.04); }
+    .card-icon i { font-size: 2.2rem; color: #fff; text-shadow: 0 4px 12px rgba(0,0,0,.25); }
+    .card-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -.03em; color: var(--text); margin-bottom: 8px; }
+    .card-desc { font-size: .92rem; color: var(--text-2); line-height: 1.5; margin-bottom: 20px; max-width: 300px; }
+    .card-badge { display: inline-block; padding: 6px 14px; border-radius: 980px; font-size: .7rem; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; margin-bottom: 20px; }
+    .card-enter-btn { width: 100%; height: 44px; border-radius: 14px; font-size: 14.5px; font-weight: 600; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+    /* =====================================================================
+       BIBLIOTECA HIPERREALISTA (PANTALLA INICIAL POR DEFAULT TRAS ACCESO)
+       ===================================================================== */
+    .library-view {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(255, 250, 240, 0.4) 0%, rgba(215, 204, 188, 0.92) 85%),
+        repeating-linear-gradient(90deg, #d8cbb8 0px, #cfc0aa 22px, #dfd3c2 44px);
+      display: flex;
+      flex-direction: column;
+      padding: 64px 28px 28px;
+      overflow: hidden;
+      transition: background 0.4s ease;
+    }
+
+    [data-theme="dark"] .library-view {
+      background:
+        radial-gradient(circle at 50% 25%, rgba(255, 235, 205, 0.08) 0%, rgba(10, 8, 7, 0.94) 85%),
+        repeating-linear-gradient(90deg, #211610 0px, #1b120d 22px, #261912 44px);
+    }
+
+    .library-cabinet {
+      width: 100%;
+      max-width: 1240px;
+      height: 100%;
+      margin: 0 auto;
+      background: linear-gradient(180deg, #6b4932 0%, #4e3321 100%);
+      border: 1.5px solid rgba(92, 62, 42, 0.55);
+      border-radius: 20px;
+      box-shadow: var(--shadow-lg), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    [data-theme="dark"] .library-cabinet {
+      background: linear-gradient(180deg, rgba(35, 24, 17, 0.96) 0%, rgba(18, 13, 9, 0.98) 100%);
+      border-color: rgba(161, 161, 170, 0.28);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.92), inset 0 1px 1px rgba(255, 255, 255, 0.09);
+    }
+
+    .library-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: rgba(36, 22, 14, 0.85);
+      color: #f4f4f5;
+    }
+
+    [data-theme="dark"] .library-header {
+      background: rgba(14, 14, 17, 0.82);
+    }
+
+    .library-shelves-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 26px 28px 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 34px;
+    }
+
+    .bookshelf-row {
+      position: relative;
+      padding: 18px 18px 22px;
+      background: linear-gradient(180deg, rgba(25, 15, 9, 0.55) 0%, rgba(45, 28, 18, 0.35) 85%, rgba(82, 53, 35, 0.95) 94%, rgba(48, 30, 19, 1) 100%);
+      border-radius: 10px 10px 4px 4px;
+      box-shadow: inset 0 14px 28px rgba(0, 0, 0, 0.55), 0 10px 18px -6px rgba(0, 0, 0, 0.55), 0 3px 0 #382214;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 18px;
+      min-height: 224px;
+    }
+
+    [data-theme="dark"] .bookshelf-row {
+      background: linear-gradient(180deg, rgba(10, 7, 5, 0.72) 0%, rgba(22, 15, 10, 0.45) 85%, rgba(46, 31, 21, 0.92) 94%, rgba(24, 15, 10, 1) 100%);
+      box-shadow: inset 0 14px 28px rgba(0, 0, 0, 0.78), 0 10px 18px -6px rgba(0, 0, 0, 0.85), 0 3px 0 #1b110b;
+    }
+
+    .spine-book-card {
+      position: relative;
+      width: 100px;
+      height: 200px;
+      border-radius: 4px 7px 7px 4px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 8px;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+      box-shadow: inset 4px 0 7px rgba(255, 255, 255, 0.14), inset -4px 0 8px rgba(0, 0, 0, 0.75), 4px 8px 16px rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .spine-book-card:hover {
+      transform: translateY(-10px) scale(1.03);
+      box-shadow: inset 4px 0 8px rgba(255, 255, 255, 0.2), inset -4px 0 8px rgba(0, 0, 0, 0.78), 6px 18px 26px rgba(0, 0, 0, 0.72);
+    }
+
+    .spine-band {
+      width: 84%;
+      height: 4px;
+      border-radius: 2px;
+      opacity: 0.55;
+      box-shadow: 0 1px 1px rgba(255, 255, 255, 0.15), inset 0 1px 1px rgba(0, 0, 0, 0.8);
+    }
+
+    .spine-title {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      max-height: 125px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+    }
+
+    .spine-badge-shared {
+      position: absolute;
+      bottom: 8px;
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.55);
+      color: #d4d4d8;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      pointer-events: none;
+    }
+
+    .spine-delete-btn {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #dc2626;
+      color: #ffffff;
+      border: 1.5px solid #fafafa;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 10;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65);
+    }
+    .spine-book-card:hover .spine-delete-btn { opacity: 1; }
+
+    /* =====================================================================
+       LIBRO HIPERREALISTA ABIERTO Y CERRADO
+       ===================================================================== */
+    .book-wrapper {
+      position: relative;
+      width: 94vw;
+      height: 88vh;
+      max-width: 1460px;
+      max-height: 920px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .book-wrapper.is-closed {
+      width: 48vw;
+      max-width: 640px;
+      height: 86vh;
+      max-height: 880px;
+    }
+
+    .closed-cover-view {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.06) 0%, transparent 60%), linear-gradient(145deg, #222226 0%, #141417 52%, #0b0b0d 100%);
+      border-radius: 8px 22px 22px 8px;
+      box-shadow: -12px 0 0 #0a0a0c, -16px 6px 24px rgba(0, 0, 0, 0.85), 14px 4px 0 #dcd3be, 18px 8px 0 #cfc4ac, 22px 12px 0 #bfb399, 0 38px 75px -12px rgba(0, 0, 0, 0.92), inset 0 1px 2px rgba(255, 255, 255, 0.14), inset 0 -3px 8px rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 36px;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .spine-ribs {
+      position: absolute; left: 0; top: 0; bottom: 0; width: 34px;
+      background: linear-gradient(90deg, rgba(0,0,0,0.65) 0%, rgba(255,255,255,0.06) 45%, rgba(0,0,0,0.55) 100%);
+      border-right: 1px solid rgba(161, 161, 170, 0.22);
+      display: flex; flex-direction: column; justify-content: space-evenly; padding: 30px 0; pointer-events: none;
+    }
+    .spine-rib { height: 8px; width: 100%; background: linear-gradient(180deg, rgba(212, 212, 216, 0.24) 0%, rgba(24, 24, 27, 0.8) 55%, rgba(161, 161, 170, 0.2) 100%); box-shadow: 0 2px 4px rgba(0,0,0,0.7); }
+
+    .cover-embossed-frame {
+      position: relative; width: 84%; height: 84%; margin-left: 18px;
+      border: 2px solid rgba(161, 161, 170, 0.45); border-radius: 10px;
+      box-shadow: inset 0 0 0 6px #141417, inset 0 0 0 7px rgba(161, 161, 170, 0.32), 0 1px 0 rgba(255,255,255,0.08);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px; text-align: center;
+    }
+
+    .cover-title-plate {
+      background: linear-gradient(180deg, rgba(39, 39, 42, 0.85) 0%, rgba(24, 24, 27, 0.95) 100%);
+      border: 1.5px solid rgba(212, 212, 216, 0.48); border-radius: 8px; padding: 18px 28px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.16);
+      max-width: 90%; z-index: 5;
+    }
+
+    .cover-title-text {
+      font-family: 'Montserrat', sans-serif; font-weight: 700; font-style: normal;
+      letter-spacing: 0.2em; padding-left: 0.2em; text-transform: uppercase;
+      font-size: clamp(20px, 2.5vw, 34px); color: #f4f4f5; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      outline: none; cursor: text;
+    }
+
+    .cover-subtitle { margin-top: 8px; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: #a1a1aa; }
+    .elastic-band { position: absolute; top: 0; bottom: 0; right: 44px; width: 18px; background: linear-gradient(90deg, #09090b 0%, #27272a 50%, #09090b 100%); box-shadow: -3px 0 8px rgba(0,0,0,0.75), 3px 0 8px rgba(0,0,0,0.75); pointer-events: none; z-index: 6; }
+
+    .leather-cover {
+      position: relative; width: 100%; height: 100%;
+      background: linear-gradient(145deg, #232327 0%, #141417 50%, #0b0b0d 100%);
+      border-radius: 14px 18px 18px 14px; padding: 14px 18px;
+      box-shadow: 0 35px 70px -15px rgba(0, 0, 0, 0.65), 0 15px 30px -10px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.14), inset 0 -2px 6px rgba(0, 0, 0, 0.9);
+      display: flex; align-items: stretch; justify-content: center;
+    }
+    .leather-cover::before { content: ""; position: absolute; inset: 6px; border: 1.5px dashed rgba(161, 161, 170, 0.42); border-radius: 11px 14px 14px 11px; pointer-events: none; }
+
+    .brass-corner { position: absolute; width: 30px; height: 30px; border: 3px solid var(--silver-trim); opacity: 0.82; pointer-events: none; z-index: 5; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.75)); }
+    .brass-tl { top: 4px; left: 4px; border-right: none; border-bottom: none; border-top-left-radius: 10px; }
+    .brass-tr { top: 4px; right: 4px; border-left: none; border-bottom: none; border-top-right-radius: 12px; }
+    .brass-bl { bottom: 4px; left: 4px; border-right: none; border-top: none; border-bottom-left-radius: 10px; }
+    .brass-br { bottom: 4px; right: 4px; border-left: none; border-top: none; border-bottom-right-radius: 12px; }
+
+    .silk-ribbon { position: absolute; bottom: -22px; left: 52%; width: 18px; height: 46px; background: linear-gradient(90deg, #52525b 0%, #a1a1aa 50%, #3f3f46 100%); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%); box-shadow: 0 6px 12px rgba(0,0,0,0.7); z-index: 4; transform: rotate(-4deg); pointer-events: none; }
+
+    .paper-block { position: relative; width: 100%; height: 100%; display: flex; background: var(--paper-edge); border-radius: 6px 10px 10px 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.45), inset 0 0 12px rgba(92, 74, 50, 0.25); transform-style: preserve-3d; }
+    .page-stack-left, .page-stack-right { height: 100%; background: repeating-linear-gradient(90deg, #ede4cf 0px, #d8ccb2 1px, #f5eedc 2px); transition: width 0.35s ease; box-shadow: inset 0 0 6px rgba(0,0,0,0.2); }
+    .page-stack-left { border-radius: 5px 0 0 5px; border-right: 1px solid rgba(0,0,0,0.12); }
+    .page-stack-right { border-radius: 0 8px 8px 0; border-left: 1px solid rgba(0,0,0,0.12); }
+
+    .pages-stage { position: relative; flex: 1; height: 100%; display: flex; transform-style: preserve-3d; perspective: 2400px; overflow: hidden; }
+    .book-page { position: relative; flex: 1; min-width: 0; height: 100%; background-color: var(--paper-cream); overflow: hidden; display: flex; flex-direction: column; transition: box-shadow 0.3s ease; }
+    .paper-texture { position: absolute; inset: 0; pointer-events: none; opacity: 0.35; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paperNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paperNoise)' opacity='0.35'/%3E%3C/svg%3E"); }
+    .paper-ruled { background-image: linear-gradient(to bottom, transparent 31px, rgba(112, 138, 168, 0.22) 32px); background-size: 100% 32px; background-position: 0 46px; }
+
+    .page-left { border-radius: 4px 0 0 4px; background-image: linear-gradient(to right, rgba(0, 0, 0, 0.04) 0%, rgba(255, 255, 255, 0.25) 12%, rgba(255, 255, 255, 0) 78%, rgba(45, 32, 18, 0.08) 92%, rgba(25, 16, 8, 0.28) 100%); box-shadow: inset -1px 0 3px rgba(0,0,0,0.18); }
+    .page-right { border-radius: 0 6px 6px 0; background-image: linear-gradient(to left, rgba(0, 0, 0, 0.05) 0%, rgba(255, 255, 255, 0.25) 12%, rgba(255, 255, 255, 0) 78%, rgba(45, 32, 18, 0.07) 92%, rgba(25, 16, 8, 0.24) 100%); box-shadow: inset 1px 0 3px rgba(0,0,0,0.15); }
+
+    .flip-sheet { position: absolute; top: 0; width: 50%; height: 100%; transform-style: preserve-3d; z-index: 45; pointer-events: none; transition: transform 0.72s cubic-bezier(0.32, 0.08, 0.24, 1); }
+    .flip-sheet.mobile-mode { width: 100%; }
+    .flip-sheet-front, .flip-sheet-back { position: absolute; inset: 0; background-color: #f8f3e6 !important; opacity: 1 !important; -webkit-backface-visibility: hidden; backface-visibility: hidden; overflow: hidden; box-shadow: 0 14px 38px rgba(0, 0, 0, 0.42); border: 1px solid rgba(160, 142, 112, 0.35); }
+    .flip-sheet-back { transform: rotateY(180deg); }
+    .flip-sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(40, 28, 16, 0.22) 0%, rgba(255, 252, 244, 0.35) 28%, rgba(248, 243, 230, 0.0) 65%, rgba(40, 28, 16, 0.18) 100%); }
+
+    .edge-zone { position: absolute; top: 0; bottom: 0; width: 48px; z-index: 32; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.25s ease; }
+    .edge-zone-left { left: 0; border-radius: 6px 0 0 6px; }
+    .edge-zone-right { right: 0; border-radius: 0 8px 8px 0; }
+    .edge-zone:hover { background: linear-gradient(to right, rgba(161, 161, 170, 0.12), transparent); }
+    .edge-zone-right:hover { background: linear-gradient(to left, rgba(161, 161, 170, 0.12), transparent); }
+
+    .corner-curl-hint { position: absolute; bottom: 0; width: 34px; height: 34px; opacity: 0; transition: all 0.25s ease; pointer-events: none; }
+    .edge-zone-right:hover .corner-curl-hint { opacity: 1; right: 0; background: linear-gradient(135deg, transparent 50%, rgba(180, 165, 138, 0.45) 52%, #efe7d4 65%, #d6cbb3 100%); border-top-left-radius: 6px; box-shadow: -3px -3px 6px rgba(0,0,0,0.12); }
+    .edge-zone-left:hover .corner-curl-hint { opacity: 1; left: 0; background: linear-gradient(225deg, transparent 50%, rgba(180, 165, 138, 0.45) 52%, #efe7d4 65%, #d6cbb3 100%); border-top-right-radius: 6px; box-shadow: 3px -3px 6px rgba(0,0,0,0.12); }
+
+    .handwriting-editor {
+      position: relative; z-index: 10; flex: 1; width: 100%; max-width: 100%; height: 100%;
+      padding: 46px 32px 34px 36px; outline: none;
+      font-family: var(--current-font); font-size: var(--current-font-size);
+      line-height: 1.38; color: var(--current-ink);
+      white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word;
+      overflow-x: hidden; overflow-y: hidden; user-select: text; caret-color: #8b1e24;
+      text-shadow: 0 0.4px 0.6px rgba(0, 0, 0, 0.16);
+      column-count: auto; column-gap: 24px; column-rule: 1px dashed rgba(112, 138, 168, 0.35);
+    }
+
+    .drawing-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 15; pointer-events: none; touch-action: none; }
+    .drawing-canvas.active-draw { pointer-events: auto; cursor: crosshair; }
+
+    .items-layer { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
+    .sticker-item { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; transform-origin: center center; transition: filter 0.2s ease; }
+    .sticker-item:active { cursor: grabbing; }
+
+    .sticker-body { position: relative; display: block; width: 100%; height: 100%; padding: 6px; background: linear-gradient(155deg, #ffffff 0%, #f5f5f4 100%); border-radius: 14px; box-shadow: 0 0 0 4px #ffffff, 0 12px 22px -4px rgba(25, 18, 10, 0.42), 0 4px 8px rgba(0, 0, 0, 0.22); overflow: visible; }
+    .sticker-body::before { content: ""; position: absolute; bottom: 4px; right: 8px; width: 68%; height: 18px; background: rgba(15, 10, 5, 0.48); filter: blur(7px); transform: rotate(4.5deg) skewX(8deg); z-index: -1; pointer-events: none; }
+    .sticker-body::after { content: ""; position: absolute; inset: 0; background: linear-gradient(125deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.08) 38%, rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, 0.22) 100%); pointer-events: none; border-radius: 12px; }
+    .sticker-body img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 9px; pointer-events: none; }
+
+    .postit-note { position: relative; width: 100%; height: 100%; padding: 16px 14px 18px 14px; border-radius: 2px 2px 14px 2px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.16), inset 0 18px 22px -12px rgba(0, 0, 0, 0.08); display: flex; flex-direction: column; transform-style: preserve-3d; }
+    .postit-note::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 20px; background: rgba(0, 0, 0, 0.05); pointer-events: none; }
+    .postit-note::after { content: ""; position: absolute; bottom: 6px; right: 6px; width: 78%; height: 22px; background: rgba(20, 14, 6, 0.45); filter: blur(7px); transform: rotate(5deg) skewX(10deg); z-index: -1; pointer-events: none; }
+    .postit-textarea { flex: 1; width: 100%; height: 100%; background: transparent; border: none; outline: none; resize: none; font-family: 'Caveat', cursive; font-size: 20px; line-height: 1.25; color: #1f2937; user-select: text; cursor: text; }
+
+    .video-polaroid { position: relative; background: #fdfbf7; padding: 10px 10px 28px 10px; border-radius: 4px; box-shadow: 0 12px 26px rgba(20, 14, 8, 0.38), 0 2px 6px rgba(0, 0, 0, 0.22); border: 1px solid rgba(0,0,0,0.08); }
+    .washi-tape { position: absolute; width: 54px; height: 18px; background: rgba(212, 212, 216, 0.75); backdrop-filter: blur(1px); box-shadow: 0 1px 3px rgba(0,0,0,0.18); z-index: 5; pointer-events: none; }
+    .washi-tl { top: -8px; left: -14px; transform: rotate(-32deg); }
+    .washi-tr { top: -8px; right: -14px; transform: rotate(32deg); }
+    .video-polaroid video { width: 100%; height: 100%; object-fit: cover; border-radius: 2px; background: #111; display: block; }
+
+    .item-controls { position: absolute; top: -14px; right: -14px; display: none; gap: 4px; z-index: 35; }
+    .sticker-item.selected .item-controls, .sticker-item:hover .item-controls { display: flex; }
+
+    .resize-handle, .rotate-handle { position: absolute; bottom: -11px; width: 26px; height: 26px; background: #18181b; color: #e4e4e7; border: 2px solid #fff; border-radius: 50%; display: none; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(0,0,0,0.45); z-index: 35; font-size: 13px; }
+    .resize-handle { right: -11px; cursor: nwse-resize; }
+    .rotate-handle { left: -11px; background: #3f3f46; cursor: grab; }
+    .sticker-item.selected .resize-handle, .sticker-item:hover .resize-handle, .sticker-item.selected .rotate-handle, .sticker-item:hover .rotate-handle { display: flex; }
+
+    .page-header { position: absolute; top: 14px; left: 36px; right: 32px; display: flex; justify-content: space-between; align-items: center; font-family: 'Caveat', cursive; font-size: 18px; color: rgba(75, 62, 46, 0.72); z-index: 25; border-bottom: 1px solid rgba(112, 138, 168, 0.25); padding-bottom: 2px; pointer-events: none; }
+    .editable-date { pointer-events: auto; cursor: text; padding: 0 6px; border-radius: 4px; outline: none; user-select: text; transition: background 0.2s ease; }
+    .editable-date:hover, .editable-date:focus { background: rgba(161, 161, 170, 0.22); color: #18181b; }
+    .page-footer { position: absolute; bottom: 12px; left: 0; right: 0; text-align: center; font-family: 'Caveat', cursive; font-size: 16px; color: rgba(85, 68, 48, 0.6); pointer-events: none; z-index: 12; }
+
+    /* =====================================================================
+       BARRA SUPERIOR FLOTANTE Y DESPLEGABLE DE ESTUCHE
+       ===================================================================== */
+    .top-bar-left {
+      position: fixed; top: 12px; left: 16px; z-index: 75;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .estuche-wrapper {
+      position: fixed; top: 12px; right: 16px; z-index: 75;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .dock-toggle-pill {
+      background: var(--bg-elev); backdrop-filter: blur(8px);
+      border: 1px solid var(--line-2); color: var(--text);
+      padding: 6px 13px; border-radius: 9999px; font-size: 12px; font-weight: 500;
+      display: flex; align-items: center; gap: 6px; cursor: pointer;
+      box-shadow: var(--shadow-sm); transition: all 0.2s ease;
+    }
+    .dock-toggle-pill:hover { background: var(--bg-sunk); }
+
+    .estuche-dropdown {
+      position: absolute; top: calc(100% + 8px); right: 0; width: 274px;
+      background: var(--bg-elev); backdrop-filter: blur(16px);
+      border: 1px solid var(--line-2); border-radius: 16px;
+      padding: 12px; box-shadow: var(--shadow-lg);
+      display: none; flex-direction: column; gap: 6px;
+      color: var(--text);
+    }
+    .estuche-dropdown.open { display: flex; }
+
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background-color: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.85); flex-shrink: 0; }
+    .sync-dot.syncing { background-color: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.85); }
+    .sync-dot.error { background-color: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.85); }
+
+    /* =====================================================================
+       ESTUCHE FLOTANTE INFERIOR
+       ===================================================================== */
+    .floating-dock {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 60;
+      background: rgba(20, 20, 23, 0.92); backdrop-filter: blur(14px);
+      border: 1px solid rgba(161, 161, 170, 0.35); border-radius: 9999px;
+      padding: 6px 14px; display: flex; align-items: center; gap: 6px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1); max-width: 97vw; overflow-x: auto;
+    }
+    .floating-dock.collapsed { transform: translateX(-50%) translateY(90px); opacity: 0; pointer-events: none; }
+
+    .dock-btn { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 10px; border-radius: 9999px; color: #e4e4e7; font-size: 12px; font-weight: 500; white-space: nowrap; transition: all 0.2s ease; cursor: pointer; }
+    .dock-btn:hover { background: rgba(161, 161, 170, 0.2); color: #ffffff; }
+    .dock-btn.active { background: #d4d4d8; color: #141417; font-weight: 600; }
+    .dock-divider { width: 1px; height: 22px; background: rgba(161, 161, 170, 0.25); flex-shrink: 0; }
+
+    .word-color-picker { display: flex; align-items: center; gap: 4px; background: rgba(39, 39, 42, 0.85); border: 1px solid rgba(161, 161, 170, 0.32); border-radius: 9999px; padding: 3px 8px; cursor: pointer; }
+    .word-color-input { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border: none; border-radius: 50%; background: transparent; cursor: pointer; padding: 0; }
+    .word-color-input::-webkit-color-swatch-wrapper { padding: 0; }
+    .word-color-input::-webkit-color-swatch { border: 2px solid #e4e4e7; border-radius: 50%; }
+
+    /* =====================================================================
+       MODALES APPLE UI (CONFIGURACIÓN, COMPARTIR PIN, DIÁLOGOS Y ESCÁNER FACIAL)
+       ===================================================================== */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 18px; border-radius: 980px; font-size: 13.5px; font-weight: 500; white-space: nowrap; transition: transform .2s, background .2s, opacity .2s; cursor: pointer; border: none; }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--bg-sunk); color: var(--text); }
+    .btn-secondary:hover { background: var(--line-2); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+    .btn-sm { height: 30px; padding: 0 12px; font-size: 12.5px; }
+    .btn[disabled] { opacity: .4; pointer-events: none; }
+    .icon-btn { width: 34px; height: 34px; border-radius: 50%; display: inline-grid; place-items: center; color: var(--text-2); transition: background .2s, color .2s; cursor: pointer; border: none; background: transparent; }
+    .icon-btn:hover { background: var(--bg-sunk); color: var(--text); }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.55); backdrop-filter: blur(12px);
+      display: flex; align-items: center; justify-content: center; z-index: 9999;
+      opacity: 0; pointer-events: none; transition: opacity .25s; padding: 20px;
+    }
+    .modal-overlay.active { opacity: 1; pointer-events: auto; }
+    .modal-content {
+      background: var(--bg-elev); border-radius: var(--r-xl); padding: 24px 28px;
+      width: 100%; max-width: 520px; max-height: 90vh; overflow: hidden;
+      box-shadow: var(--shadow-lg); display: flex; flex-direction: column; border: 1px solid var(--line);
+      animation: modalIn .35s var(--spring); text-align: left; color: var(--text);
+    }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+    .modal-content h2 { font-size: 19px; font-weight: 600; letter-spacing: -.02em; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; color: var(--text); }
+    .modal-content p { color: var(--text-2); font-size: 13.5px; line-height: 1.5; margin-bottom: 16px; }
+    .modal-body-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; flex-shrink: 0; padding-top: 14px; margin-top: 12px; border-top: 1px solid var(--line); }
+
+    .form-field { margin-bottom: 14px; }
+    .form-field label { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-2); margin-bottom: 5px; }
+    .form-field input, .form-field select { width: 100%; padding: 10px 14px; border-radius: 11px; border: 1px solid var(--line-2); background: var(--bg-sunk); font-size: 14px; outline: 0; color: var(--text); }
+    .form-field input:focus, .form-field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--bg-elev); }
+
+    /* Permitir seleccionar y copiar texto explícitamente en campos y códigos PIN */
+    .selectable-pin, input, textarea { user-select: text !important; -webkit-user-select: text !important; }
+
+    .settings-layout { display: grid; grid-template-columns: 190px 1fr; gap: 18px; min-height: 0; height: min(60vh, 520px); }
+    .settings-nav { display: flex; flex-direction: column; gap: 4px; }
+    .settings-nav button { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; border: none; background: transparent; color: var(--text-2); font-size: 13.5px; font-weight: 500; cursor: pointer; text-align: left; }
+    .settings-nav button:hover, .settings-nav button.active { background: var(--bg-sunk); color: var(--text); font-weight: 600; }
+    .settings-panel-scroll { min-height: 0; height: 100%; overflow-y: auto; padding-right: 6px; }
+    .settings-section { background: var(--bg-sunk); border-radius: 18px; padding: 18px 20px; }
+    .settings-section h3 { font-size: 16px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; color: var(--text); }
+    .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); gap: 14px; }
+    .settings-row:first-of-type { border-top: none; padding-top: 0; }
+    .settings-row .label-group { flex: 1; min-width: 0; }
+    .settings-row .label-group strong { display: block; font-size: 13.5px; font-weight: 500; color: var(--text); }
+    .settings-row .label-group span { font-size: 11.5px; color: var(--text-3); display: block; margin-top: 2px; }
+    .settings-row .control input[type="text"], .settings-row .control input[type="password"], .settings-row .control input[type="number"], .settings-row .control select { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--bg-elev); font-size: 13.5px; outline: 0; min-width: 170px; color: var(--text); }
+    .settings-row .control input[type="range"] { width: 150px; accent-color: var(--accent); }
+
+    .logo-split-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 10px 0; }
+    .logo-box { display: flex; align-items: center; gap: 10px; }
+    .logo-preview-box { width: 46px; height: 46px; border-radius: 10px; background: var(--bg-elev); border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; flex-shrink: 0; }
+    .logo-preview-box img { width: 100%; height: 100%; object-fit: contain; }
+
+    .face-profiles-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; max-height: 180px; overflow-y: auto; }
+    .face-profile-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--bg-elev); border-radius: 12px; }
+    .face-profile-row img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+
+    .switch { position: relative; display: inline-block; width: 44px; height: 26px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background-color: var(--line-2); transition: .4s; border-radius: 34px; }
+    .slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 2px; bottom: 2px; background:#fff; transition:.4s; border-radius:50%; }
+    input:checked + .slider { background-color: var(--ok); }
+    input:checked + .slider:before { transform: translateX(18px); }
+
+    /* Escáner facial */
+    .face-scan-overlay { display: none; position: fixed; inset: 0; z-index: 100050; background: rgba(4,8,14,.92); backdrop-filter: blur(16px); align-items: center; justify-content: center; flex-direction: column; padding: 20px; }
+    .face-scan-overlay.visible { display: flex; }
+    .face-scan-box { width: min(420px,94vw); background: var(--bg-elev); border: 1.5px solid var(--line-2); border-radius: 22px; box-shadow: var(--shadow-lg); overflow: hidden; text-align: center; color: var(--text); }
+    .face-scan-header { padding: 16px 18px 10px; border-bottom: 1px solid var(--line); }
+    .face-scan-title { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+    .face-scan-viewport { position: relative; width: 100%; aspect-ratio: 3/4; max-height: min(52vh,420px); background: #05080e; overflow: hidden; }
+    .face-scan-viewport video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    .face-scan-frame { position: absolute; left: 50%; top: 46%; width: min(68%, 240px); aspect-ratio: 3/4; transform: translate(-50%,-50%); border-radius: 50% / 42%; border: 3px solid var(--accent); box-shadow: 0 0 0 9999px rgba(0,0,0,.52), 0 0 40px rgba(0,113,227,.45); pointer-events: none; transition: border-color .3s, box-shadow .3s; }
+    .face-scan-frame.ok { border-color: var(--ok); box-shadow: 0 0 0 9999px rgba(0,0,0,.52), 0 0 40px rgba(48,209,88,.45); }
+    .face-scan-frame.deny { border-color: var(--danger); box-shadow: 0 0 0 9999px rgba(0,0,0,.52), 0 0 40px rgba(255,69,58,.45); }
+    .face-scan-status { padding: 16px 18px 8px; font-size: 14.5px; font-weight: 600; color: var(--text); min-height: 44px; line-height: 1.35; }
+    .face-scan-status.ok { color: var(--ok); }
+    .face-scan-status.deny { color: var(--danger); }
+    .face-scan-status.warn { color: var(--warn); }
+    .face-scan-actions { display: flex; gap: 10px; justify-content: center; padding: 10px 16px 18px; }
+
+    .tap-ripple { position: fixed; width: 48px; height: 48px; border-radius: 50%; border: 2px solid rgba(212, 212, 216, 0.85); background: rgba(212, 212, 216, 0.25); transform: translate(-50%, -50%) scale(0.4); pointer-events: none; z-index: 100; animation: rippleOut 0.55s ease-out forwards; }
+    @keyframes rippleOut { to { transform: translate(-50%, -50%) scale(2.1); opacity: 0; } }
+
+    @media (max-width: 767px) {
+      .book-wrapper { width: 96vw; height: 86vh; }
+      .book-wrapper.is-closed { width: 88vw; height: 78vh; }
+      .leather-cover { padding: 10px 10px; border-radius: 12px; }
+      .handwriting-editor { padding: 44px 22px 32px 24px; }
+      .page-header { left: 22px; right: 22px; }
+      .edge-zone { width: 42px; }
+      .spine-book-card { width: 80px; height: 170px; }
+      .settings-layout { grid-template-columns: 1fr; height: min(68vh, 580px); }
+      .settings-nav { flex-direction: row; flex-wrap: wrap; }
+      .library-view { padding: 58px 12px 14px; }
+    }
+  </style>
+</head>
+<body data-theme="light">
+
+  <!-- INTRO ANIMADO 3D -->
+  <div id="introOverlay">
+    <div class="intro-content" id="introContent">
+      <img class="intro-logo animate" id="introLogo" alt="Logo intro" style="display:none;">
+      <div class="intro-text" id="introText" style="display:none;"></div>
+    </div>
+    <div class="intro-appname" id="introAppName">NOIR</div>
+  </div>
+
+  <div class="wooden-desk" id="desk">
+
+    <!-- =====================================================================
+         SELECTOR DE PERFIL IDÉNTICO A MESSENGER (UN SOLO PERFIL A LA VEZ)
+         ===================================================================== -->
+    <div class="role-gate-overlay" id="roleGateOverlay">
+      <div class="profile-switcher-bar" id="carouselDots" role="tablist" aria-label="Seleccionar perfil"></div>
+      <div class="carousel-3d" id="carousel3d"></div>
+    </div>
+
+    <!-- BARRA SUPERIOR IZQUIERDA (VOLVER A BIBLIOTECA Y PERFIL) -->
+    <div class="top-bar-left hidden" id="topBarLeft">
+      <button tabindex="-1" class="dock-toggle-pill hidden" id="topLibraryBtn" title="Ir a la Biblioteca">
+        <i data-lucide="library" class="w-3.5 h-3.5 text-amber-500"></i>
+        <span>Biblioteca</span>
+      </button>
+
+      <div id="rolePill" class="dock-toggle-pill !cursor-default">
+        <span id="rolePillText">Administrador</span>
+      </div>
+    </div>
+
+    <!-- DESPLEGABLE DE "ESTUCHE" -->
+    <div class="estuche-wrapper hidden" id="estucheWrapper">
+      <button tabindex="-1" class="dock-toggle-pill" id="toggleEstucheBtn" title="Abrir menú de Estuche">
+        <i data-lucide="feather" class="w-3.5 h-3.5"></i>
+        <span>Estuche</span>
+        <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-70"></i>
+      </button>
+
+      <div class="estuche-dropdown" id="estucheDropdown">
+        <div class="flex items-center justify-between px-2.5 py-2 rounded-xl border" style="background:var(--bg-sunk); border-color:var(--line);">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="sync-dot syncing" id="cloudSyncDot"></span>
+            <span id="cloudStatusText" class="text-[11px] font-medium truncate">Sincronizando...</span>
+          </div>
+          <span id="cloudBadgeText" class="text-[10px] text-emerald-500 font-semibold shrink-0 ml-1">EN LÍNEA</span>
+        </div>
+
+        <button tabindex="-1" id="estucheSharePinBtn" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer">
+          <i class="fas fa-share-nodes w-4 text-center text-sky-500"></i>
+          <span>Compartir libro (PIN 1 uso)</span>
+        </button>
+
+        <button tabindex="-1" id="estucheSettingsBtn" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer">
+          <i class="fas fa-cog w-4 text-center opacity-80"></i>
+          <span>Configuración (Tema, Intro y Rostros)</span>
+        </button>
+
+        <button tabindex="-1" id="openLibraryFromEstucheBtn" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer">
+          <i data-lucide="library" class="w-4 h-4 text-amber-500"></i>
+          <span>Ir a Biblioteca</span>
+        </button>
+
+        <button tabindex="-1" id="toggleDockVisibilityBtn" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs hover:bg-black/5 dark:hover:bg-white/10 transition cursor-pointer">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 opacity-80"></i>
+          <span id="toggleDockText">Ocultar barra inferior</span>
+        </button>
+
+        <div class="border-t my-0.5" style="border-color:var(--line);"></div>
+
+        <button tabindex="-1" id="estucheSwitchRoleBtn" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs text-red-500 hover:bg-red-500/10 transition cursor-pointer">
+          <i class="fas fa-sign-out-alt w-4 text-center"></i>
+          <span>Cerrar sesión / Cambiar perfil</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         VISTA DE BIBLIOTECA POR DEFECTO TRAS AUTENTICARSE
+         ===================================================================== -->
+    <div class="library-view hidden" id="libraryView">
+      <div class="library-cabinet">
+        <div class="library-header">
+          <div class="flex items-center gap-3">
+            <i data-lucide="library" class="w-5 h-5 text-amber-300"></i>
+            <div>
+              <h2 id="libraryTitleHeader" class="text-sm font-bold tracking-wider uppercase text-zinc-100">Biblioteca NOIR</h2>
+              <p id="librarySubtitleHeader" class="text-[11px] text-zinc-300">Selecciona un libro en el librero o crea uno nuevo por tema</p>
+            </div>
+          </div>
+
+          <form id="createBookForm" class="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              id="newBookTitleInput"
+              placeholder="Nombre del nuevo libro..."
+              required
+              maxlength="42"
+              class="bg-zinc-900 text-zinc-100 text-xs px-3 py-2 rounded-lg border border-zinc-600/60 outline-none focus:border-zinc-300 w-44 sm:w-56"
+            />
+            <input
+              type="color"
+              id="newBookColorInput"
+              value="#18181b"
+              title="Color del lomo y cubierta"
+              class="w-8 h-8 rounded-lg border border-zinc-600/60 bg-zinc-900 cursor-pointer p-0.5"
+            />
+            <button
+              type="submit"
+              class="bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Agregar libro</span>
+            </button>
+          </form>
+        </div>
+
+        <div class="library-shelves-scroll" id="libraryShelvesContainer"></div>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         VISTA DE LIBRO HIPERREALISTA
+         ===================================================================== -->
+    <div class="book-wrapper hidden" id="bookWrapper">
+      <div class="closed-cover-view hidden" id="closedCoverView" title="Haz clic o presiona → para abrir el libro">
+        <div class="spine-ribs">
+          <div class="spine-rib"></div><div class="spine-rib"></div><div class="spine-rib"></div><div class="spine-rib"></div><div class="spine-rib"></div>
+        </div>
+        <div class="elastic-band"></div>
+        <div class="cover-embossed-frame">
+          <svg class="w-12 h-12 text-zinc-400/70 mb-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+            <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/>
+          </svg>
+          <div class="cover-title-plate" id="coverTitlePlate">
+            <div class="cover-title-text" id="coverTitleText" contenteditable="true" spellcheck="false">NOIR</div>
+            <div class="cover-subtitle">Libro Electrónico</div>
+          </div>
+          <svg class="w-10 h-10 text-zinc-400/60 mt-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3">
+            <circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="leather-cover" id="openBookCover">
+        <div class="brass-corner brass-tl"></div>
+        <div class="brass-corner brass-tr"></div>
+        <div class="brass-corner brass-bl"></div>
+        <div class="brass-corner brass-br"></div>
+        <div class="silk-ribbon"></div>
+
+        <div class="paper-block" id="paperBlock">
+          <div class="page-stack-left" id="stackLeft" style="width: 6px;"></div>
+          <div class="pages-stage" id="pagesStage">
+            <div class="edge-zone edge-zone-left" id="edgeLeft"><div class="corner-curl-hint"></div></div>
+            <div class="edge-zone edge-zone-right" id="edgeRight"><div class="corner-curl-hint"></div></div>
+          </div>
+          <div class="page-stack-right" id="stackRight" style="width: 14px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ESTUCHE FLOTANTE INFERIOR -->
+    <div class="floating-dock collapsed" id="floatingDock">
+      <button tabindex="-1" class="dock-btn active" id="libraryBtn" title="Volver a la biblioteca">
+        <i data-lucide="library" class="w-4 h-4"></i>
+        <span>Biblioteca</span>
+      </button>
+
+      <div class="dock-divider"></div>
+
+      <div class="flex items-center gap-1 px-1">
+        <select tabindex="-1" id="fontSelector" class="bg-zinc-900 text-zinc-100 text-xs rounded-full px-2.5 py-1.5 border border-zinc-500/40 outline-none cursor-pointer">
+          <option value="'Caveat', cursive">Caligrafía</option>
+          <option value="'Indie Flower', cursive">Casual</option>
+          <option value="'Shadows Into Light', cursive">Trazo Fino</option>
+          <option value="'Dancing Script', cursive">Pluma</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-1 bg-zinc-900/90 border border-zinc-500/40 rounded-full px-2 py-1">
+        <button tabindex="-1" id="fontDecBtn" class="text-zinc-300 hover:text-white px-1 text-xs font-bold">A-</button>
+        <span id="fontSizeLabel" class="text-zinc-200 text-[11px] font-mono w-7 text-center">24</span>
+        <button tabindex="-1" id="fontIncBtn" class="text-zinc-300 hover:text-white px-1 text-xs font-bold">A+</button>
+      </div>
+
+      <div class="flex items-center gap-0.5 bg-zinc-900/90 border border-zinc-500/40 rounded-full p-0.5">
+        <button tabindex="-1" class="dock-btn !p-1.5 align-btn active" data-align="left" title="Alinear a la izquierda"><i data-lucide="align-left" class="w-3.5 h-3.5"></i></button>
+        <button tabindex="-1" class="dock-btn !p-1.5 align-btn" data-align="right" title="Alinear a la derecha"><i data-lucide="align-right" class="w-3.5 h-3.5"></i></button>
+        <button tabindex="-1" class="dock-btn !p-1.5 align-btn" data-align="justify" title="Justificar texto"><i data-lucide="align-justify" class="w-3.5 h-3.5"></i></button>
+      </div>
+
+      <button tabindex="-1" class="dock-btn" id="columnsToggleBtn" title="Columnas">
+        <i data-lucide="columns-2" class="w-4 h-4"></i>
+        <span id="columnsLabel">1 Col</span>
+      </button>
+
+      <label class="word-color-picker" title="Color de tinta y trazo">
+        <span class="text-xs font-serif font-bold text-zinc-200 border-b-2" id="inkLetterIndicator" style="border-color: #1a2c4e;">A</span>
+        <input tabindex="-1" type="color" id="customInkPicker" class="word-color-input" value="#1a2c4e" />
+      </label>
+
+      <div class="dock-divider"></div>
+
+      <button tabindex="-1" class="dock-btn" id="drawToggleBtn" title="Dibujar a mano alzada">
+        <i data-lucide="brush" class="w-4 h-4"></i>
+      </button>
+
+      <div id="drawToolsGroup" class="hidden items-center gap-1.5 bg-zinc-900/90 px-2 py-1 rounded-full border border-zinc-500/35">
+        <input tabindex="-1" type="range" id="brushSize" min="1" max="16" value="3" class="w-14 accent-zinc-300 cursor-pointer">
+        <button tabindex="-1" class="dock-btn !p-1.5" id="eraserBtn"><i data-lucide="eraser" class="w-3.5 h-3.5"></i></button>
+        <button tabindex="-1" class="dock-btn !p-1.5 text-red-300" id="clearDrawBtn"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+      </div>
+
+      <div class="relative flex items-center">
+        <button tabindex="-1" class="dock-btn" id="addPostitBtn" title="Pegar Post-it 3D">
+          <i data-lucide="sticky-note" class="w-4 h-4 text-yellow-300"></i>
+          <span class="hidden md:inline">Post-it</span>
+        </button>
+        <input tabindex="-1" type="color" id="postitColorPicker" value="#fef08a" class="w-5 h-5 rounded-full border border-zinc-400 cursor-pointer bg-transparent" />
+      </div>
+
+      <button tabindex="-1" class="dock-btn" id="addStickerBtn" title="Insertar imagen calcomanía 3D">
+        <i data-lucide="sticker" class="w-4 h-4 text-zinc-200"></i>
+        <span class="hidden md:inline">Imagen</span>
+      </button>
+      <input type="file" id="stickerInput" accept="image/*" class="hidden" />
+
+      <button tabindex="-1" class="dock-btn" id="addVideoBtn" title="Insertar video Polaroid">
+        <i data-lucide="film" class="w-4 h-4 text-zinc-200"></i>
+      </button>
+      <input type="file" id="videoInput" accept="video/*" class="hidden" />
+
+      <div class="dock-divider"></div>
+
+      <button tabindex="-1" class="dock-btn" id="addSheetBtn" title="Insertar hoja nueva">
+        <i data-lucide="file-plus-2" class="w-4 h-4 text-emerald-400"></i>
+      </button>
+
+      <button tabindex="-1" class="dock-btn active" id="toggleLinesBtn" title="Mostrar/ocultar renglones">
+        <i data-lucide="rows-3" class="w-4 h-4"></i>
+      </button>
+
+      <button tabindex="-1" class="dock-btn" id="dockSharePinBtn" title="Compartir este libro con PIN de un solo uso">
+        <i class="fas fa-share-nodes text-sky-400"></i>
+        <span class="hidden sm:inline">Compartir</span>
+      </button>
+
+      <button tabindex="-1" class="dock-btn text-zinc-200 hover:text-white" id="closeBookBtn" title="Cerrar el libro">
+        <i data-lucide="book" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Cerrar</span>
+      </button>
+    </div>
+
+    <div id="toastMsg" class="fixed top-14 left-1/2 -translate-x-1/2 z-[100020] bg-zinc-900/95 text-zinc-100 border border-zinc-500/40 px-4 py-2 rounded-full text-xs shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300"></div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL DE CONFIGURACIÓN (APARIENCIA/TEMA, INTRO, ROSTROS ADMIN, SEGURIDAD)
+       ===================================================================== -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-content" style="max-width: 780px;">
+      <h2><i class="fas fa-cog"></i> Configuración de NOIR</h2>
+      <div class="modal-body-scroll">
+        <div class="settings-layout">
+          <nav class="settings-nav" id="settingsNav">
+            <button type="button" data-section="general" class="active"><i class="fas fa-palette"></i> Apariencia</button>
+            <button type="button" data-section="branding"><i class="fas fa-image"></i> Marca e Intro</button>
+            <button type="button" data-section="faces"><i class="fas fa-user-shield"></i> Rostros Admin</button>
+            <button type="button" data-section="security"><i class="fas fa-lock"></i> Seguridad</button>
+            <button type="button" data-section="logs"><i class="fas fa-history"></i> Accesos</button>
+          </nav>
+
+          <div class="settings-panel-scroll">
+            <!-- APARIENCIA Y TEMA CLARO / OSCURO / AUTOMÁTICO -->
+            <div class="settings-section" data-panel="general">
+              <h3><i class="fas fa-palette"></i> Apariencia y Tema</h3>
+              <div class="settings-row">
+                <div class="label-group"><strong>Tema de la interfaz</strong><span>Claro, oscuro o automático (6:00–18:00 claro, resto oscuro)</span></div>
+                <div class="control">
+                  <select id="themeSelect">
+                    <option value="auto">Automático</option>
+                    <option value="light">Claro</option>
+                    <option value="dark">Oscuro</option>
+                  </select>
+                </div>
+              </div>
+              <div class="settings-row">
+                <div class="label-group"><strong>Color de acento</strong><span>Botones principales y detalles activos</span></div>
+                <div class="control"><input type="color" id="accentColorInput" value="#0071e3" class="w-11 h-8 rounded-lg cursor-pointer bg-transparent border-0"></div>
+              </div>
+            </div>
+
+            <!-- MARCA E INTRO -->
+            <div class="settings-section hidden" data-panel="branding">
+              <h3><i class="fas fa-image"></i> Marca e Intro</h3>
+              <div class="settings-row">
+                <div class="label-group"><strong>Nombre de la aplicación</strong><span>Se muestra al finalizar el intro y en la biblioteca</span></div>
+                <div class="control"><input type="text" id="appNameInput" placeholder="NOIR"></div>
+              </div>
+
+              <div class="logo-split-row">
+                <div class="logo-box">
+                  <div class="logo-preview-box" id="introLogoLightPrev"><i class="fas fa-image opacity-50"></i></div>
+                  <div class="flex flex-col gap-1">
+                    <strong class="text-xs">Logo Intro (Claro)</strong>
+                    <div class="flex gap-1">
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('introLogoLightInput').click()">Subir</button>
+                      <button type="button" class="btn btn-danger btn-sm" onclick="removeIntroLogo('light')">Quitar</button>
+                    </div>
+                    <input type="file" id="introLogoLightInput" hidden accept="image/*">
+                  </div>
+                </div>
+                <div class="logo-box">
+                  <div class="logo-preview-box" id="introLogoDarkPrev"><i class="fas fa-image opacity-50"></i></div>
+                  <div class="flex flex-col gap-1">
+                    <strong class="text-xs">Logo Intro (Oscuro)</strong>
+                    <div class="flex gap-1">
+                      <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('introLogoDarkInput').click()">Subir</button>
+                      <button type="button" class="btn btn-danger btn-sm" onclick="removeIntroLogo('dark')">Quitar</button>
+                    </div>
+                    <input type="file" id="introLogoDarkInput" hidden accept="image/*">
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-row">
+                <div class="label-group"><strong>Tamaño del logo (Intro)</strong><span id="introLogoSizeVal">120px</span></div>
+                <div class="control"><input type="range" id="introLogoSizeInput" min="40" max="360" value="120"></div>
+              </div>
+              <div class="settings-row">
+                <div class="label-group"><strong>Texto del intro</strong><span>Se muestra debajo del logo giratorio</span></div>
+                <div class="control"><input type="text" id="introTextInput" placeholder="Intro"></div>
+              </div>
+              <div class="settings-row">
+                <div class="label-group"><strong>Tamaño texto intro</strong><span id="introTextSizeVal">16px</span></div>
+                <div class="control"><input type="range" id="introTextSizeInput" min="10" max="64" value="16"></div>
+              </div>
+              <div class="settings-row">
+                <div class="label-group"><strong>Tamaño nombre app (Intro)</strong><span id="introAppNameSizeVal">48px</span></div>
+                <div class="control"><input type="range" id="introAppNameSizeInput" min="24" max="160" value="48"></div>
+              </div>
+              <div class="settings-row">
+                <div class="label-group"><strong>Duración del Intro (Logo + Texto)</strong><span>Segundos</span></div>
+                <div class="control"><input type="number" id="introDurationInput" min="1" max="15" value="5"></div>
+              </div>
+              <div class="settings-row">
+                <div class="label-group"><strong>Duración del Nombre App</strong><span>Segundos posteriores al logo</span></div>
+                <div class="control"><input type="number" id="appNameDurationInput" min="1" max="10" value="2"></div>
+              </div>
+            </div>
+
+            <!-- ROSTROS DEL ADMINISTRADOR -->
+            <div class="settings-section hidden" data-panel="faces">
+              <h3><i class="fas fa-user-shield"></i> Rostros autorizados (Administrador)</h3>
+              <div class="text-xs opacity-70 mb-2" id="faceRegStatus">Sin rostros registrados</div>
+              <div class="face-profiles-list" id="faceProfilesList"></div>
+              <div class="flex gap-2 mt-3">
+                <input type="text" id="faceNameInput" placeholder="Nombre del administrador" maxlength="40" class="flex-1 px-3 py-2 rounded-xl border text-xs outline-none" style="background:var(--bg-elev); border-color:var(--line-2); color:var(--text);">
+                <button type="button" class="btn btn-primary btn-sm" id="registerFaceBtn"><i class="fas fa-user-plus"></i> Añadir</button>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm w-full mt-2" id="clearFacesBtn">Eliminar todos los rostros</button>
+            </div>
+
+            <!-- SEGURIDAD -->
+            <div class="settings-section hidden" data-panel="security">
+              <h3><i class="fas fa-lock"></i> Seguridad del Administrador</h3>
+              <div class="settings-row">
+                <div class="label-group"><strong>Reconocimiento facial con perfiles</strong><span>Validación anti-suplantación con giro izquierdo y derecho</span></div>
+                <div class="control">
+                  <label class="switch"><input type="checkbox" id="cameraToggle" checked><span class="slider"></span></label>
+                </div>
+              </div>
+              <div class="settings-row">
+                <div class="label-group"><strong>Contraseña de respaldo</strong><span>Obligatoria para respaldo del administrador</span></div>
+                <div class="control flex gap-2">
+                  <input type="password" id="backupPasswordInput" placeholder="Nueva contraseña">
+                  <button type="button" class="btn btn-secondary btn-sm" id="savePasswordBtn">Guardar</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- REGISTROS Y CONSULTORES -->
+            <div class="settings-section hidden" data-panel="logs">
+              <h3><i class="fas fa-user-check"></i> Consultores registrados en este libro</h3>
+              <div id="registeredAccessLog" class="flex flex-col gap-2 max-h-44 overflow-y-auto mb-4"></div>
+              <h3><i class="fas fa-user-secret"></i> Accesos denegados</h3>
+              <button type="button" class="btn btn-danger btn-sm mb-2" id="clearIntrudersBtn"><i class="fas fa-trash"></i> Limpiar historial</button>
+              <div id="intruderLog" class="flex flex-col gap-2 max-h-44 overflow-y-auto"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="closeSettingsBtn">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL DE COMPARTIR LIBRO CON PIN DE UN SOLO USO (COPIABLE + ENVÍO)
+       ===================================================================== -->
+  <div class="modal-overlay" id="shareBookModal">
+    <div class="modal-content" style="max-width: 650px;">
+      <h2><i class="fas fa-share-nodes"></i> Compartir libro: <span id="shareBookModalTitle" class="text-sky-500"></span></h2>
+      <div class="modal-body-scroll">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <p class="!mb-0 text-xs">Genera un PIN personal de un solo uso por cada consultor. Puedes copiar el PIN directamente o enviarlo por correo.</p>
+          <div class="flex items-center gap-2 shrink-0">
+            <label class="text-xs opacity-75">Personas:</label>
+            <input type="number" id="recipientsCount" min="1" max="20" value="1" class="w-16 px-2 py-1.5 rounded-lg border text-xs" style="background:var(--bg-sunk); border-color:var(--line-2); color:var(--text);">
+          </div>
+        </div>
+        <div id="recipientsList" class="flex flex-col gap-2.5 max-h-80 overflow-y-auto"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="cancelShareBookBtn">Cerrar</button>
+        <button type="button" class="btn btn-primary" id="confirmShareBookBtn"><i class="fas fa-check"></i> Guardar accesos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONTRASEÑA RESPALDO ADMIN -->
+  <div class="modal-overlay" id="passwordModal">
+    <div class="modal-content" style="max-width: 400px;">
+      <h2><i class="fas fa-key"></i> Contraseña de respaldo</h2>
+      <div class="form-field">
+        <label>Ingresa la contraseña del administrador</label>
+        <input type="password" id="backupPasswordCheck" placeholder="Contraseña">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="passwordCancelBtn">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="passwordVerifyBtn">Acceder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PRIMER REGISTRO OBLIGATORIO DEL ADMINISTRADOR PRINCIPAL (NOMBRE + CONTRASEÑA RESPALDO + ROSTRO) -->
+  <div class="modal-overlay" id="firstFaceModal">
+    <div class="modal-content" style="max-width: 430px; text-align:center;">
+      <h2 style="justify-content:center;"><i class="fas fa-user-shield"></i> Registro de Administrador Principal</h2>
+      <p>Es la primera vez que se configura la aplicación. Registra tu nombre, una contraseña de respaldo y tu rostro para obtener todos los permisos.</p>
+      <div class="form-field text-left">
+        <label>Nombre del Administrador Principal</label>
+        <input type="text" id="firstFaceName" placeholder="Tu nombre completo" maxlength="40">
+      </div>
+      <div class="form-field text-left">
+        <label>Contraseña de respaldo (mín. 8 caracteres, mayúscula, minúscula y especial)</label>
+        <input type="password" id="firstBackupPwd" placeholder="Contraseña de respaldo">
+      </div>
+      <div class="form-field text-left">
+        <label>Confirmar contraseña de respaldo</label>
+        <input type="password" id="firstBackupPwdConfirm" placeholder="Repite la contraseña">
+      </div>
+      <div class="modal-actions" style="justify-content:center;">
+        <button type="button" class="btn btn-secondary" id="firstFaceCancelBtn">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="firstFaceRegisterBtn"><i class="fas fa-camera"></i> Registrar rostro y continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIÁLOGO UNIVERSAL (ALERT / CONFIRM / PROMPT) -->
+  <div class="modal-overlay" id="customDialogModal">
+    <div class="modal-content" style="max-width: 420px; text-align: center;">
+      <div id="customDialogIcon" style="font-size: 2.5rem; color: var(--accent); margin-bottom: 12px;"><i class="fas fa-info-circle"></i></div>
+      <h2 id="customDialogTitle" style="justify-content: center; margin-bottom: 8px;">Mensaje</h2>
+      <div id="customDialogText" class="text-sm opacity-80 mb-4 leading-relaxed"></div>
+      <input type="text" id="customDialogInput" class="hidden w-full px-3.5 py-2.5 rounded-xl border text-sm outline-none mb-4" style="background:var(--bg-sunk); border-color:var(--line-2); color:var(--text);">
+      <div class="modal-actions" style="justify-content: center;">
+        <button type="button" class="btn btn-secondary hidden" id="customDialogCancel">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="customDialogOk">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVERLAY DE ESCÁNER BIOMÉTRICO FACIAL -->
+  <div class="face-scan-overlay" id="faceScanOverlay" aria-hidden="true">
+    <div class="face-scan-box">
+      <div class="face-scan-header">
+        <div class="face-scan-title" id="faceScanTitle">Verificación facial</div>
+      </div>
+      <div class="face-scan-viewport">
+        <video id="faceScanVideo" autoplay playsinline muted></video>
+        <div class="face-scan-frame" id="faceScanFrame"></div>
+      </div>
+      <div class="face-scan-status" id="faceScanStatus">Inicializando cámara…</div>
+      <div class="face-scan-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="faceScanCancel">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SUPABASE CONFIGURACIÓN Y ESTADO GLOBAL EN TIEMPO REAL
+    // =========================================================================
+    const SUPABASE_URL = 'https://ygqxaagsofdnzmrcryuo.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlncXhhYWdzb2ZkbnptcmNyeXVvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwNjU2MjIsImV4cCI6MjExMTY0MTYyMn0.yYNtF8btelOCVg5juRMHjJ-A88iYVUg2SBb7MewXxZQ';
+    const STORAGE_BUCKET = 'noir_media';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      realtime: { params: { eventsPerSecond: 20 } }
+    });
+
+    const DEFAULT_SHEETS = 10;
+    const DB_NAME = 'NoirBooksLocalCache_v2';
+    const DB_STORE = 'booksStore';
+
+    const DEFAULT_SETTINGS = {
+      appName: 'NOIR',
+      theme: 'auto',
+      accentColor: '#0071e3',
+      introLogoLight: null,
+      introLogoDark: null,
+      introLogoSize: 120,
+      introText: '',
+      introTextSize: 16,
+      introAppNameSize: 48,
+      introDuration: 5,
+      appNameDuration: 2,
+      backupPassword: '',
+      cameraEnabled: true,
+      faces: []
+    };
+
+    let appSettings = { ...DEFAULT_SETTINGS, ...(JSON.parse(localStorage.getItem('noir_settings_v2') || '{}')) };
+    let intruderLogs = JSON.parse(localStorage.getItem('noir_intruders_v2') || '[]');
+
+    // Estado de autenticación estricto: nadie entra sin autenticarse
+    let isAuthenticated = false;
+    let userRole = null; // 'admin' | 'consultant'
+    let authenticatedConsultantIdentity = null; // { name, email }
+    let unlockedConsultantBookRecs = {}; // { [bookId]: recipientObj }
+    let libraryBooks = [];
+    let bookState = null;
+
+    let isMobile = window.innerWidth < 768;
+    let isAnimating = false;
+    let drawMode = false;
+    let eraserMode = false;
+    let brushThickness = 3;
+    let activePageIndex = 0;
+
+    let isSyncingToCloud = false;
+    let pendingLocalChanges = false;
+    let lastLocalSaveTimestamp = 0;
+    let saveDebounceTimer = null;
+    let realtimeChannel = null;
+    let autoSyncPollTimer = null;
+    let themeAutoTimer = null;
+
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+
+    function getTodayFormatted() {
+      return new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    function createEmptyPage() {
+      return {
+        text: "",
+        date: getTodayFormatted(),
+        align: 'left',
+        columns: 1,
+        drawingDataUrl: null,
+        items: []
+      };
+    }
+
+    function createDefaultBook(id = 'libro_noir_principal', title = 'NOIR', spineColor = '#18181b') {
+      const pages = [];
+      for (let i = 0; i < DEFAULT_SHEETS * 2; i++) pages.push(createEmptyPage());
+      return {
+        id,
+        coverTitle: title,
+        spineColor,
+        accentColor: '#a1a1aa',
+        isClosed: false,
+        sheetsCount: DEFAULT_SHEETS,
+        currentSpread: 0,
+        fontFamily: "'Caveat', cursive",
+        fontSize: 24,
+        inkColor: "#1a2c4e",
+        showLines: true,
+        soundEnabled: true,
+        pages,
+        recipients: [],
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    function setCloudStatus(status, text) {
+      const dot = $('cloudSyncDot');
+      const label = $('cloudStatusText');
+      const badge = $('cloudBadgeText');
+      if (!dot || !label || !badge) return;
+      dot.classList.remove('syncing', 'error');
+      if (status === 'syncing') {
+        dot.classList.add('syncing');
+        badge.textContent = 'SINCRONIZANDO';
+        badge.className = 'text-[10px] text-amber-500 font-semibold shrink-0 ml-1';
+      } else if (status === 'error') {
+        dot.classList.add('error');
+        badge.textContent = 'LOCAL';
+        badge.className = 'text-[10px] text-red-500 font-semibold shrink-0 ml-1';
+      } else {
+        badge.textContent = 'EN LÍNEA';
+        badge.className = 'text-[10px] text-emerald-500 font-semibold shrink-0 ml-1';
+      }
+      label.textContent = text;
+    }
+
+    // =========================================================================
+    // 2. TEMA CLARO, OSCURO Y AUTOMÁTICO SEGÚN LA HORA DEL DÍA
+    // =========================================================================
+    function applyTheme(modeInput) {
+      const mode = modeInput || appSettings.theme || 'auto';
+      const hour = new Date().getHours();
+      const isNight = hour >= 18 || hour < 6; // 06:00 a 17:59 claro, 18:00 a 05:59 oscuro
+      const dark = mode === 'dark' ? true : (mode === 'light' ? false : isNight);
+
+      document.body.setAttribute('data-theme', dark ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+
+      if ($('themeSelect')) $('themeSelect').value = mode;
+      if ($('accentColorInput')) $('accentColorInput').value = appSettings.accentColor || '#0071e3';
+      document.documentElement.style.setProperty('--accent', appSettings.accentColor || '#0071e3');
+
+      if (themeAutoTimer) { clearInterval(themeAutoTimer); themeAutoTimer = null; }
+      if (mode === 'auto') {
+        themeAutoTimer = setInterval(() => {
+          if ((appSettings.theme || 'auto') === 'auto') applyTheme('auto');
+        }, 15000);
+      }
+    }
+
+    // =========================================================================
+    // 3. CARRUSEL DE SELECCIÓN DE PERFIL IDÉNTICO A MESSENGER (1 PERFIL A LA VEZ)
+    // =========================================================================
+    const profiles = [
+      { id: 'consultor', title: 'Consultor', icon: 'fa-user-tie', description: 'Accede a los libros compartidos contigo mediante PIN o biometría.', badge: 'Acceso asignado', color: '#1d9d4f', colorEnd: '#15803d' },
+      { id: 'administrador', title: 'Administrador', icon: 'fa-user-shield', description: 'Gestiona libros, accesos, PINs y configuraciones del sistema.', badge: 'Acceso total', color: '#0071e3', colorEnd: '#0055cc' }
+    ];
+    let activeCardIndex = 0;
+
+    function setVisibleProfile(idx) {
+      activeCardIndex = ((idx % profiles.length) + profiles.length) % profiles.length;
+      document.querySelectorAll('.profile-card-3d').forEach((card, i) => {
+        card.classList.toggle('hidden', i !== activeCardIndex);
+      });
+      document.querySelectorAll('.profile-switch-tab').forEach((tab, i) => {
+        const sel = i === activeCardIndex;
+        tab.classList.toggle('active', sel);
+        tab.setAttribute('aria-selected', sel ? 'true' : 'false');
+      });
+    }
+
+    function buildProfileCarousel() {
+      const container = $('carousel3d');
+      const switcher = $('carouselDots');
+      container.innerHTML = '';
+      switcher.innerHTML = '';
+
+      profiles.forEach((p, idx) => {
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = 'profile-switch-tab' + (idx === 0 ? ' active' : '');
+        tab.setAttribute('role', 'tab');
+        tab.setAttribute('aria-selected', idx === 0 ? 'true' : 'false');
+        tab.innerHTML = `<i class="fas ${p.icon}"></i><span>${p.title}</span>`;
+        tab.addEventListener('click', () => setVisibleProfile(idx));
+        switcher.appendChild(tab);
+
+        const card = document.createElement('div');
+        card.className = 'profile-card-3d' + (idx !== 0 ? ' hidden' : '');
+        card.innerHTML = `
+          <div class="card-icon" style="background:linear-gradient(135deg, ${p.color} 0%, ${p.colorEnd} 100%); box-shadow: var(--shadow-md);">
+            <i class="fas ${p.icon}"></i>
+          </div>
+          <div class="card-title">${p.title}</div>
+          <div class="card-desc">${p.description}</div>
+          <div class="card-badge" style="background:${p.color}18; color:${p.color}; border:1px solid ${p.color}45;">${p.badge}</div>
+          <div class="card-enter-btn" style="background:linear-gradient(135deg, ${p.color} 0%, ${p.colorEnd} 100%);">
+            <span>Continuar como ${p.title}</span>
+            <i class="fas fa-arrow-right"></i>
+          </div>
+        `;
+        card.addEventListener('click', () => handleProfileSelection(p.id));
+        container.appendChild(card);
+      });
+
+      setVisibleProfile(0);
+    }
+
+    async function handleProfileSelection(profileId) {
+      if (profileId === 'administrador') {
+        const hasAdminFace = (appSettings.faces || []).some(f => isValidFaceTemplate(f.descriptor));
+        if (!hasAdminFace) {
+          // Primera vez: exigir registro obligatorio de Administrador Principal (Nombre + Contraseña respaldo + Rostro)
+          $('firstFaceName').value = '';
+          $('firstBackupPwd').value = '';
+          $('firstBackupPwdConfirm').value = '';
+          $('firstFaceModal').classList.add('active');
+          return;
+        }
+        if (appSettings.cameraEnabled !== false) {
+          const res = await openFaceScanOverlay('unlock');
+          if (res && res.ok) {
+            completeLoginAsAdmin();
+            return;
+          }
+        }
+        if (appSettings.backupPassword) {
+          $('passwordModal').classList.add('active');
+        } else {
+          customAlert('Acceso denegado', 'No se pudo verificar el rostro.', 'fa-lock');
+        }
+      } else {
+        // Consultor: debe identificarse/registrarse ANTES de entrar a la biblioteca
+        await startConsultantGlobalLogin();
+      }
+    }
+
+    function completeLoginAsAdmin() {
+      isAuthenticated = true;
+      userRole = 'admin';
+      authenticatedConsultantIdentity = null;
+      $('roleGateOverlay').classList.add('hidden');
+      $('topBarLeft').classList.remove('hidden');
+      $('estucheWrapper').classList.remove('hidden');
+      applyRoleUI();
+      showLibraryView();
+    }
+
+    function completeLoginAsConsultant(identity) {
+      isAuthenticated = true;
+      userRole = 'consultant';
+      authenticatedConsultantIdentity = identity;
+      $('roleGateOverlay').classList.add('hidden');
+      $('topBarLeft').classList.remove('hidden');
+      $('estucheWrapper').classList.remove('hidden');
+      applyRoleUI();
+      showLibraryView();
+    }
+
+    function logoutToRoleGate() {
+      isAuthenticated = false;
+      userRole = null;
+      authenticatedConsultantIdentity = null;
+      unlockedConsultantBookRecs = {};
+      bookState = null;
+      closeEstucheDropdown();
+      $('libraryView').classList.add('hidden');
+      $('bookWrapper').classList.add('hidden');
+      $('floatingDock').classList.add('collapsed');
+      $('topBarLeft').classList.add('hidden');
+      $('estucheWrapper').classList.add('hidden');
+      $('roleGateOverlay').classList.remove('hidden');
+      setVisibleProfile(0);
+    }
+
+    // =========================================================================
+    // 4. DIÁLOGOS PERSONALIZADOS (ALERT / CONFIRM / PROMPT)
+    // =========================================================================
+    let dialogResolve = null;
+    function customAlert(title, htmlOrText, icon = 'fa-info-circle') {
+      return new Promise(resolve => {
+        dialogResolve = resolve;
+        $('customDialogIcon').innerHTML = `<i class="fas ${icon}"></i>`;
+        $('customDialogTitle').textContent = title;
+        const el = $('customDialogText');
+        if (typeof htmlOrText === 'string' && htmlOrText.trim().startsWith('<')) el.innerHTML = htmlOrText;
+        else el.textContent = htmlOrText;
+        $('customDialogInput').classList.add('hidden');
+        $('customDialogCancel').classList.add('hidden');
+        $('customDialogOk').textContent = 'Aceptar';
+        $('customDialogOk').className = 'btn btn-primary';
+        $('customDialogModal').classList.add('active');
+      });
+    }
+
+    function customConfirm(title, text, isDanger = false, okLabel = 'Aceptar', cancelLabel = 'Cancelar') {
+      return new Promise(resolve => {
+        dialogResolve = resolve;
+        $('customDialogIcon').innerHTML = isDanger
+          ? '<i class="fas fa-exclamation-triangle" style="color:var(--danger)"></i>'
+          : '<i class="fas fa-question-circle"></i>';
+        $('customDialogTitle').textContent = title;
+        $('customDialogText').innerHTML = esc(text).replace(/\n/g, '<br>');
+        $('customDialogInput').classList.add('hidden');
+        const cBtn = $('customDialogCancel');
+        cBtn.classList.remove('hidden');
+        cBtn.textContent = cancelLabel;
+        $('customDialogOk').textContent = okLabel;
+        $('customDialogOk').className = isDanger ? 'btn btn-danger' : 'btn btn-primary';
+        $('customDialogModal').classList.add('active');
+      });
+    }
+
+    function customPrompt(title, text, defaultValue = '', isPassword = false) {
+      return new Promise(resolve => {
+        dialogResolve = resolve;
+        $('customDialogIcon').innerHTML = '<i class="fas fa-key"></i>';
+        $('customDialogTitle').textContent = title;
+        $('customDialogText').textContent = text;
+        const inp = $('customDialogInput');
+        inp.type = isPassword ? 'password' : 'text';
+        inp.value = defaultValue;
+        inp.classList.remove('hidden');
+        $('customDialogCancel').classList.remove('hidden');
+        $('customDialogOk').textContent = 'Continuar';
+        $('customDialogOk').className = 'btn btn-primary';
+        $('customDialogModal').classList.add('active');
+        setTimeout(() => inp.focus(), 80);
+      });
+    }
+
+    $('customDialogOk').onclick = () => {
+      const inp = $('customDialogInput');
+      const val = inp.classList.contains('hidden') ? true : inp.value;
+      inp.value = '';
+      $('customDialogModal').classList.remove('active');
+      if (dialogResolve) dialogResolve(val);
+    };
+    $('customDialogCancel').onclick = () => {
+      $('customDialogInput').value = '';
+      $('customDialogModal').classList.remove('active');
+      if (dialogResolve) dialogResolve(null);
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = $('toastMsg');
+      t.textContent = msg;
+      t.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 2400);
+    }
+
+    // =========================================================================
+    // 5. INTRO ANIMADO 3D Y CONFIGURACIÓN DE MARCA
+    // =========================================================================
+    function applyIntroSettingsUI() {
+      document.documentElement.style.setProperty('--intro-logo-size', (appSettings.introLogoSize || 120) + 'px');
+      document.documentElement.style.setProperty('--intro-text-size', (appSettings.introTextSize || 16) + 'px');
+      document.documentElement.style.setProperty('--intro-appname-size', (appSettings.introAppNameSize || 48) + 'px');
+
+      $('appNameInput').value = appSettings.appName || 'NOIR';
+      $('introTextInput').value = appSettings.introText || '';
+      $('introLogoSizeInput').value = appSettings.introLogoSize || 120;
+      $('introLogoSizeVal').textContent = (appSettings.introLogoSize || 120) + 'px';
+      $('introTextSizeInput').value = appSettings.introTextSize || 16;
+      $('introTextSizeVal').textContent = (appSettings.introTextSize || 16) + 'px';
+      $('introAppNameSizeInput').value = appSettings.introAppNameSize || 48;
+      $('introAppNameSizeVal').textContent = (appSettings.introAppNameSize || 48) + 'px';
+      $('introDurationInput').value = appSettings.introDuration || 5;
+      $('appNameDurationInput').value = appSettings.appNameDuration || 2;
+      $('cameraToggle').checked = appSettings.cameraEnabled !== false;
+
+      $('libraryTitleHeader').textContent = `Biblioteca ${appSettings.appName || 'NOIR'}`;
+
+      $('introLogoLightPrev').innerHTML = appSettings.introLogoLight ? `<img src="${appSettings.introLogoLight}">` : '<i class="fas fa-image opacity-50"></i>';
+      $('introLogoDarkPrev').innerHTML = appSettings.introLogoDark ? `<img src="${appSettings.introLogoDark}">` : '<i class="fas fa-image opacity-50"></i>';
+    }
+
+    function playIntroSequence() {
+      const overlay = $('introOverlay');
+      const logoImg = $('introLogo');
+      const textEl = $('introText');
+      const nameEl = $('introAppName');
+      const contentEl = $('introContent');
+
+      const isDark = document.body.getAttribute('data-theme') === 'dark';
+      const logoData = isDark
+        ? (appSettings.introLogoDark || appSettings.introLogoLight)
+        : (appSettings.introLogoLight || appSettings.introLogoDark);
+      const hasText = !!(appSettings.introText && appSettings.introText.trim());
+      const hasAppName = !!(appSettings.appName && appSettings.appName.trim());
+
+      if (!logoData && !hasText && !hasAppName) {
+        overlay.classList.add('off');
+        return;
+      }
+
+      nameEl.textContent = appSettings.appName || 'NOIR';
+      if (logoData) {
+        logoImg.src = logoData;
+        logoImg.style.display = 'block';
+      } else {
+        logoImg.style.display = 'none';
+      }
+
+      if (hasText) {
+        textEl.textContent = appSettings.introText;
+        textEl.style.display = 'block';
+      } else {
+        textEl.style.display = 'none';
+      }
+
+      const showLogoOrText = !!(logoData || hasText);
+      const tIntro = showLogoOrText ? Math.max(1, Number(appSettings.introDuration) || 3) * 1000 : 0;
+      const tName = Math.max(1, Number(appSettings.appNameDuration) || 1.5) * 1000;
+
+      const finishIntro = () => {
+        overlay.classList.add('hidden');
+        setTimeout(() => overlay.classList.add('off'), 600);
+      };
+
+      const showNamePhase = () => {
+        contentEl.style.display = 'none';
+        if (hasAppName) {
+          nameEl.style.display = 'block';
+          void nameEl.offsetWidth;
+          nameEl.classList.add('visible');
+          setTimeout(finishIntro, tName);
+        } else {
+          finishIntro();
+        }
+      };
+
+      if (!showLogoOrText) {
+        showNamePhase();
+      } else {
+        setTimeout(() => {
+          contentEl.style.opacity = '0';
+          setTimeout(showNamePhase, 400);
+        }, tIntro);
+      }
+    }
+
+    async function saveAppSettingsToCloud() {
+      localStorage.setItem('noir_settings_v2', JSON.stringify(appSettings));
+      applyIntroSettingsUI();
+      applyTheme(appSettings.theme);
+      try {
+        const payload = JSON.parse(JSON.stringify(appSettings));
+        for (const k of ['introLogoLight', 'introLogoDark']) {
+          if (payload[k] && String(payload[k]).startsWith('data:')) {
+            payload[k] = await uploadDataUrlToStorage(`branding/${k}_${Date.now()}.png`, payload[k]);
+            appSettings[k] = payload[k];
+          }
+        }
+        if (Array.isArray(payload.faces)) {
+          for (let i = 0; i < payload.faces.length; i++) {
+            const f = payload.faces[i];
+            if (f && f.thumb && String(f.thumb).startsWith('data:')) {
+              f.thumb = await uploadDataUrlToStorage(`faces/${f.id || i}.jpg`, f.thumb);
+              appSettings.faces[i].thumb = f.thumb;
+            }
+          }
+        }
+        localStorage.setItem('noir_settings_v2', JSON.stringify(appSettings));
+        await supabaseClient.from('noir_settings').upsert({
+          id: 1,
+          data: payload,
+          updated_at: new Date().toISOString()
+        });
+      } catch (e) {
+        console.warn('Error guardando noir_settings:', e);
+      }
+    }
+
+    async function loadAppSettingsFromCloud() {
+      try {
+        const { data, error } = await supabaseClient.from('noir_settings').select('data').eq('id', 1).maybeSingle();
+        if (!error && data && data.data) {
+          appSettings = { ...DEFAULT_SETTINGS, ...data.data };
+          localStorage.setItem('noir_settings_v2', JSON.stringify(appSettings));
+        }
+      } catch (e) {}
+      applyTheme(appSettings.theme);
+      applyIntroSettingsUI();
+    }
+
+    function compressImageToDataUrl(file, maxSide = 480, quality = 0.85) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('No se pudo leer'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.naturalWidth, h = img.naturalHeight;
+            const scale = Math.min(1, maxSide / Math.max(w, h));
+            w = Math.round(w * scale); h = Math.round(h * scale);
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/png'));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.removeIntroLogo = (mode) => {
+      if (mode === 'light') appSettings.introLogoLight = null;
+      if (mode === 'dark') appSettings.introLogoDark = null;
+      saveAppSettingsToCloud();
+      showToast('Logo eliminado');
+    };
+
+    // =========================================================================
+    // 6. RECONOCIMIENTO FACIAL ROBUSTO ANTI-SUPLANTACIÓN (PERFIL IZQ / DER)
+    // =========================================================================
+    let faceApiReady = false;
+    let faceApiLoading = null;
+    let faceStream = null;
+    let faceRaf = null;
+    let faceScanResolve = null;
+    let pendingRecipientDescriptor = null;
+
+    const FACE_API_MODEL_URL = 'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights';
+    const FACE_MATCH_THRESHOLD = 0.52;
+    const FACE_MATCH_STREAK_NEED = 2;
+    const FACE_DENY_STREAK_NEED = 4;
+    const FACE_REGISTER_SAMPLES = 5;
+
+    function isValidFaceTemplate(t) {
+      return Array.isArray(t) && t.length === 128 && t.every(n => typeof n === 'number' && Number.isFinite(n));
+    }
+
+    function loadExternalScript(src) {
+      return new Promise((resolve, reject) => {
+        const existing = document.querySelector(`script[src="${src}"]`);
+        if (existing) return resolve();
+        const s = document.createElement('script');
+        s.src = src; s.async = true;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error('No se pudo cargar face-api.js'));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function ensureFaceApi() {
+      if (faceApiReady) return true;
+      if (faceApiLoading) return faceApiLoading;
+      faceApiLoading = (async () => {
+        if (typeof faceapi === 'undefined') {
+          await loadExternalScript('https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js');
+        }
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(FACE_API_MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(FACE_API_MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(FACE_API_MODEL_URL)
+        ]);
+        faceApiReady = true;
+        return true;
+      })();
+      try { return await faceApiLoading; } finally { faceApiLoading = null; }
+    }
+
+    function faceDescriptorDistance(a, b) {
+      if (!a || !b || a.length !== b.length) return 99;
+      let sum = 0;
+      for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; sum += d * d; }
+      return Math.sqrt(sum);
+    }
+
+    function findBestAdminFaceMatch(descriptor) {
+      const profiles = (appSettings.faces || []).filter(p => p && isValidFaceTemplate(p.descriptor));
+      let best = null;
+      for (const p of profiles) {
+        const dist = faceDescriptorDistance(descriptor, p.descriptor);
+        if (!best || dist < best.dist) best = { profile: p, dist };
+      }
+      if (!best) return null;
+      return { ...best, matched: best.dist <= FACE_MATCH_THRESHOLD };
+    }
+
+    function estimateYawRatio(landmarks) {
+      if (!landmarks || !landmarks.positions || landmarks.positions.length < 17) return 0.5;
+      const pts = landmarks.positions;
+      const leftEdge = pts[0], rightEdge = pts[16], noseTip = pts[30];
+      if (!leftEdge || !rightEdge || !noseTip) return 0.5;
+      const dL = Math.hypot(noseTip.x - leftEdge.x, noseTip.y - leftEdge.y);
+      const dR = Math.hypot(rightEdge.x - noseTip.x, rightEdge.y - noseTip.y);
+      return dL / ((dL + dR) || 1);
+    }
+
+    function faceCaptureThumb(video) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 96; c.height = 96;
+        const ctx = c.getContext('2d');
+        const vw = video.videoWidth, vh = video.videoHeight;
+        if (!vw || !vh) return null;
+        const side = Math.min(vw, vh);
+        ctx.translate(96, 0); ctx.scale(-1, 1);
+        ctx.drawImage(video, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, 96, 96);
+        return c.toDataURL('image/jpeg', 0.72);
+      } catch (e) { return null; }
+    }
+
+    async function recordIntruder(thumb, method = 'biometric') {
+      let publicUrl = thumb;
+      if (thumb && String(thumb).startsWith('data:')) {
+        try {
+          publicUrl = await uploadDataUrlToStorage(`intruders/intruder_${Date.now()}.jpg`, thumb);
+        } catch (e) {}
+      }
+      const entry = { image: publicUrl, method, timestamp: Date.now() };
+      intruderLogs.unshift(entry);
+      intruderLogs = intruderLogs.slice(0, 30);
+      localStorage.setItem('noir_intruders_v2', JSON.stringify(intruderLogs));
+      try {
+        await supabaseClient.from('noir_intruder_logs').insert({ image_url: publicUrl, method });
+      } catch (e) {}
+      renderLogsUI();
+    }
+
+    function stopFaceScanStream() {
+      if (faceRaf) { cancelAnimationFrame(faceRaf); faceRaf = null; }
+      if (faceStream) { try { faceStream.getTracks().forEach(t => t.stop()); } catch (e) {} faceStream = null; }
+      const v = $('faceScanVideo');
+      if (v) v.srcObject = null;
+    }
+
+    function closeFaceScanOverlay(result) {
+      $('faceScanOverlay').classList.remove('visible');
+      stopFaceScanStream();
+      const r = faceScanResolve;
+      faceScanResolve = null;
+      if (r) r(result);
+    }
+
+    function openFaceScanOverlay(mode, customRegName = '') {
+      return new Promise(async (resolve) => {
+        faceScanResolve = resolve;
+        const ov = $('faceScanOverlay');
+        const status = $('faceScanStatus');
+        const frame = $('faceScanFrame');
+        const isRegAdmin = mode === 'register';
+        const isRegRec = mode === 'register-recipient';
+        const isVerifyRec = mode === 'verify-recipient';
+
+        $('faceScanTitle').textContent = (isRegAdmin || isRegRec) ? 'Registro facial' : 'Verificación facial';
+        frame.classList.remove('ok', 'deny');
+        status.className = 'face-scan-status';
+        status.textContent = 'Cargando modelo biométrico…';
+        ov.classList.add('visible');
+
+        const regName = customRegName || ($('faceNameInput')?.value.trim()) || 'Administrador Principal';
+
+        try {
+          await ensureFaceApi();
+          faceStream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+          });
+          const video = $('faceScanVideo');
+          video.srcObject = faceStream;
+          await new Promise(res => { if (video.readyState >= 2) return res(); video.onloadedmetadata = () => res(); });
+          await video.play();
+
+          const samples = [];
+          let lastDetect = 0;
+          let finished = false;
+          let matchStreak = 0;
+          let failStreak = 0;
+          let seenLeft = false;
+          let seenRight = false;
+          const YAW_LEFT = 0.43, YAW_RIGHT = 0.57;
+
+          status.textContent = (isRegAdmin || isRegRec)
+            ? 'Mira al frente para capturar tu rostro…'
+            : 'Gira levemente a perfil izquierdo y derecho (cualquier orden)…';
+
+          const loop = async () => {
+            if (!faceScanResolve || finished) return;
+            faceRaf = requestAnimationFrame(loop);
+            const now = performance.now();
+            if (now - lastDetect < 95) return;
+            lastDetect = now;
+
+            try {
+              const opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.28 });
+              const det = await faceapi.detectSingleFace(video, opts).withFaceLandmarks().withFaceDescriptor();
+              if (!det || !det.descriptor) {
+                matchStreak = 0;
+                status.textContent = 'No se detecta rostro en el óvalo.';
+                return;
+              }
+
+              const desc = Array.from(det.descriptor);
+              const yaw = estimateYawRatio(det.landmarks);
+
+              if (isRegAdmin || isRegRec) {
+                samples.push(desc);
+                status.textContent = `Capturando plantilla facial… ${samples.length}/${FACE_REGISTER_SAMPLES}`;
+                if (samples.length >= FACE_REGISTER_SAMPLES) {
+                  finished = true;
+                  const avg = new Array(128).fill(0);
+                  for (const s of samples) for (let i = 0; i < 128; i++) avg[i] += s[i];
+                  for (let i = 0; i < 128; i++) avg[i] /= samples.length;
+                  const thumb = faceCaptureThumb(video);
+
+                  if (isRegAdmin) {
+                    const dup = findBestAdminFaceMatch(avg);
+                    if (dup && dup.matched) {
+                      status.className = 'face-scan-status warn';
+                      status.textContent = `Rostro ya registrado como ${dup.profile.name}`;
+                      setTimeout(() => closeFaceScanOverlay({ ok: false }), 1600);
+                      return;
+                    }
+                    appSettings.faces.push({
+                      id: 'face_' + Date.now(),
+                      name: regName,
+                      isPrimary: appSettings.faces.length === 0,
+                      descriptor: avg,
+                      thumb,
+                      createdAt: new Date().toISOString()
+                    });
+                    await saveAppSettingsToCloud();
+                    renderFaceList();
+                  }
+
+                  frame.classList.add('ok');
+                  status.className = 'face-scan-status ok';
+                  status.textContent = 'Rostro capturado con éxito.';
+                  setTimeout(() => closeFaceScanOverlay({ ok: true, descriptor: avg, thumb }), 900);
+                }
+                return;
+              }
+
+              let isMatched = false;
+              let matchedName = '';
+              if (isVerifyRec) {
+                if (isValidFaceTemplate(pendingRecipientDescriptor)) {
+                  isMatched = faceDescriptorDistance(desc, pendingRecipientDescriptor) <= FACE_MATCH_THRESHOLD;
+                  matchedName = 'Consultor';
+                }
+              } else {
+                const res = findBestAdminFaceMatch(desc);
+                if (res && res.matched) {
+                  isMatched = true;
+                  matchedName = res.profile.name;
+                }
+              }
+
+              if (isMatched) {
+                failStreak = 0;
+                if (yaw <= YAW_LEFT) seenLeft = true;
+                if (yaw >= YAW_RIGHT) seenRight = true;
+
+                if (!seenLeft || !seenRight) {
+                  matchStreak = 0;
+                  status.className = 'face-scan-status warn';
+                  if (seenLeft && !seenRight) status.textContent = `Perfil izquierdo listo (${matchedName}) · gira levemente a la derecha`;
+                  else if (!seenLeft && seenRight) status.textContent = `Perfil derecho listo (${matchedName}) · gira levemente a la izquierda`;
+                  else status.textContent = `Rostro detectado (${matchedName}) · gira levemente a perfil izq. y der.`;
+                  return;
+                }
+
+                matchStreak++;
+                frame.classList.add('ok');
+                status.className = 'face-scan-status ok';
+                status.innerHTML = `<i class="fas fa-check-circle"></i> Identidad y perfiles verificados`;
+
+                if (matchStreak >= FACE_MATCH_STREAK_NEED) {
+                  finished = true;
+                  setTimeout(() => closeFaceScanOverlay({ ok: true }), 800);
+                }
+              } else {
+                matchStreak = 0;
+                failStreak++;
+                status.className = 'face-scan-status warn';
+                status.textContent = 'Verificando identidad…';
+
+                if (failStreak >= FACE_DENY_STREAK_NEED) {
+                  finished = true;
+                  frame.classList.add('deny');
+                  status.className = 'face-scan-status deny';
+                  status.innerHTML = `<i class="fas fa-lock"></i> Acceso denegado`;
+                  const thumb = faceCaptureThumb(video);
+                  recordIntruder(thumb, 'biometric');
+                  setTimeout(() => closeFaceScanOverlay({ ok: false }), 1300);
+                }
+              }
+            } catch (err) {}
+          };
+          loop();
+        } catch (err) {
+          status.textContent = 'No se pudo acceder a la cámara.';
+          setTimeout(() => closeFaceScanOverlay({ ok: false }), 1400);
+        }
+      });
+    }
+
+    $('faceScanCancel').onclick = () => closeFaceScanOverlay({ ok: false });
+
+    function renderFaceList() {
+      const list = $('faceProfilesList');
+      const faces = appSettings.faces || [];
+      $('faceRegStatus').textContent = faces.length ? `${faces.length} rostro(s) de administrador registrados` : 'Sin rostros registrados';
+      list.innerHTML = '';
+      faces.forEach(f => {
+        const row = document.createElement('div');
+        row.className = 'face-profile-row';
+        row.innerHTML = `
+          <img src="${f.thumb || ''}" onerror="this.style.display='none'">
+          <div class="flex-1 text-xs font-semibold">${esc(f.name)} ${f.isPrimary ? '<span class="text-sky-500">(Principal)</span>' : ''}</div>
+          <button type="button" class="icon-btn text-red-500" onclick="removeAdminFace('${f.id}')"><i class="fas fa-trash"></i></button>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    window.removeAdminFace = async (id) => {
+      appSettings.faces = (appSettings.faces || []).filter(f => f.id !== id);
+      await saveAppSettingsToCloud();
+      renderFaceList();
+      showToast('Rostro eliminado');
+    };
+
+    // =========================================================================
+    // 7. VALIDACIÓN DETALLADA DE PIN (ESPACIOS ANTES, ENTRE O DESPUÉS) + COPIADO
+    // =========================================================================
+    function generatePin(length = 8) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let pin = '';
+      for (let i = 0; i < length; i++) pin += chars[Math.floor(Math.random() * chars.length)];
+      return pin;
+    }
+
+    function hashPassword(plain) {
+      const b = window.bcrypt || (window.dcodeIO && window.dcodeIO.bcrypt);
+      return b ? b.hashSync(String(plain), 10) : btoa(String(plain));
+    }
+
+    function verifyPassword(plain, hash) {
+      if (!hash) return false;
+      const b = window.bcrypt || (window.dcodeIO && window.dcodeIO.bcrypt);
+      if (b && hash.startsWith('$2')) {
+        try { return b.compareSync(String(plain), hash); } catch (e) { return false; }
+      }
+      return btoa(String(plain)) === hash;
+    }
+
+    // Indica exactamente dónde está el espacio: antes, entre o después del PIN
+    function validateSharePin(pin) {
+      const val = String(pin ?? '');
+      if (!val) return 'Ingresa el PIN de un solo uso.';
+      const hasBefore = /^\s/.test(val);
+      const hasAfter = /\s$/.test(val);
+      const trimmed = val.replace(/^\s+|\s+$/g, '');
+      const hasBetween = /\s/.test(trimmed);
+      if (hasBefore || hasAfter || hasBetween) {
+        const pos = [];
+        if (hasBefore) pos.push('antes');
+        if (hasBetween) pos.push('entre');
+        if (hasAfter) pos.push('después');
+        return `El PIN no debe contener espacios (se detectó un espacio ${pos.join(' y ')} del PIN).`;
+      }
+      return null;
+    }
+
+    function validateStrongPassword(pwd) {
+      const val = String(pwd ?? '');
+      if (!val) return 'Ingresa una contraseña.';
+      const hasBefore = /^\s/.test(val);
+      const hasAfter = /\s$/.test(val);
+      const trimmed = val.replace(/^\s+|\s+$/g, '');
+      const hasBetween = /\s/.test(trimmed);
+      if (hasBefore || hasAfter || hasBetween) {
+        const pos = [];
+        if (hasBefore) pos.push('antes');
+        if (hasBetween) pos.push('entre');
+        if (hasAfter) pos.push('después');
+        return `La contraseña no debe contener espacios (se detectó un espacio ${pos.join(' y ')} de la contraseña).`;
+      }
+      if (val.length < 8) return 'Debe tener al menos 8 caracteres, una mayúscula, una minúscula y un carácter especial.';
+      if (!/[A-ZÁÉÍÓÚÜÑ]/.test(val)) return 'Debe incluir al menos 1 letra mayúscula.';
+      if (!/[a-záéíóúüñ]/.test(val)) return 'Debe incluir al menos 1 letra minúscula.';
+      if (!/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\s]/.test(val)) return 'Debe incluir al menos 1 carácter especial.';
+      return null;
+    }
+
+    function isRecipientExpired(rec) {
+      if (!rec || !rec.expiry) return false;
+      return Date.now() > Number(rec.expiry);
+    }
+
+    // Copiar PIN limpio sin espacios al portapapeles
+    window.copyPinToClipboard = async function(pinText) {
+      const cleanPin = String(pinText || '').trim();
+      if (!cleanPin) return;
+      try {
+        await navigator.clipboard.writeText(cleanPin);
+        showToast(`PIN "${cleanPin}" copiado sin espacios`);
+      } catch (e) {
+        const temp = document.createElement('input');
+        temp.value = cleanPin;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        temp.remove();
+        showToast(`PIN "${cleanPin}" copiado`);
+      }
+    };
+
+    function openShareBookModal() {
+      closeEstucheDropdown();
+      if (!bookState) return;
+      $('shareBookModalTitle').textContent = bookState.coverTitle;
+      const existing = Array.isArray(bookState.recipients) ? bookState.recipients : [];
+      $('recipientsCount').value = Math.max(1, existing.length);
+      renderShareRecipientsRows(Math.max(1, existing.length), existing);
+      $('shareBookModal').classList.add('active');
+    }
+
+    function renderShareRecipientsRows(count, prefill = null) {
+      const list = $('recipientsList');
+      const currentSnap = [];
+      if (!prefill) {
+        list.querySelectorAll('.rec-row').forEach(r => {
+          currentSnap.push({
+            id: r.dataset.recId || null,
+            name: r.querySelector('[data-f="name"]').value,
+            email: r.querySelector('[data-f="email"]').value,
+            accessType: r.querySelector('[data-f="accessType"]').value,
+            amount: r.querySelector('[data-f="amount"]').value,
+            unit: r.querySelector('[data-f="unit"]').value,
+            pin: r.dataset.pin || generatePin(8),
+            pinSent: r.dataset.pinSent === '1',
+            passwordHash: r.dataset.passwordHash || null,
+            faceDescriptor: r.dataset.faceDescriptor ? JSON.parse(r.dataset.faceDescriptor) : null,
+            faceThumb: r.dataset.faceThumb || null,
+            expiry: r.dataset.expiry ? Number(r.dataset.expiry) : null
+          });
+        });
+      } else {
+        prefill.forEach(p => {
+          currentSnap.push({
+            id: p.id || ('rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+            name: p.name || '',
+            email: p.email || '',
+            accessType: p.accessType || 'edit',
+            amount: '24',
+            unit: 'hours',
+            pin: p.pin || (p.passwordHash ? '' : generatePin(8)),
+            pinSent: !!p.pinSent,
+            passwordHash: p.passwordHash || null,
+            faceDescriptor: p.faceDescriptor || null,
+            faceThumb: p.faceThumb || null,
+            expiry: p.expiry || null
+          });
+        });
+      }
+
+      list.innerHTML = '';
+      for (let i = 0; i < count; i++) {
+        const item = currentSnap[i] || {
+          id: 'rec_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
+          name: '', email: '', accessType: 'edit', amount: '24', unit: 'hours',
+          pin: generatePin(8), pinSent: false, passwordHash: null, faceDescriptor: null, faceThumb: null, expiry: null
+        };
+
+        const isReg = !!(item.passwordHash || item.faceDescriptor);
+        const statusBadge = isReg
+          ? `<span class="text-[11px] font-semibold text-emerald-500"><i class="fas fa-check-circle"></i> Activado</span>`
+          : `<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border" style="background:var(--bg-elev); border-color:var(--line-2);">
+               <span class="text-[11px] opacity-75">PIN:</span>
+               <code class="selectable-pin font-mono font-bold text-xs text-sky-500">${esc(item.pin)}</code>
+               <button type="button" onclick="copyPinToClipboard('${esc(item.pin)}')" class="text-xs px-1.5 py-0.5 rounded hover:bg-black/10 dark:hover:bg-white/10" title="Copiar PIN sin espacios">
+                 <i class="fas fa-copy"></i>
+               </button>
+             </div>`;
+
+        const row = document.createElement('div');
+        row.className = 'rec-row p-3 rounded-2xl border flex flex-col gap-2';
+        row.style.cssText = 'background:var(--bg-sunk); border-color:var(--line);';
+        row.dataset.recId = item.id;
+        row.dataset.pin = item.pin || '';
+        row.dataset.pinSent = item.pinSent ? '1' : '0';
+        if (item.passwordHash) row.dataset.passwordHash = item.passwordHash;
+        if (item.faceDescriptor) row.dataset.faceDescriptor = JSON.stringify(item.faceDescriptor);
+        if (item.faceThumb) row.dataset.faceThumb = item.faceThumb;
+        if (item.expiry) row.dataset.expiry = String(item.expiry);
+
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <strong class="text-xs">Consultor ${i + 1}</strong>
+            <div class="flex items-center gap-2">
+              ${statusBadge}
+              ${!isReg ? `<button type="button" class="btn btn-secondary !h-7 !px-2.5 !text-[11px] send-pin-mail-btn"><i class="fas fa-envelope"></i> Enviar PIN</button>` : ''}
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="text" data-f="name" placeholder="Nombre del consultor" value="${esc(item.name)}" class="px-3 py-1.5 rounded-lg border text-xs outline-none" style="background:var(--bg-elev); border-color:var(--line-2); color:var(--text);">
+            <input type="email" data-f="email" placeholder="correo@empresa.com" value="${esc(item.email)}" class="px-3 py-1.5 rounded-lg border text-xs outline-none" style="background:var(--bg-elev); border-color:var(--line-2); color:var(--text);">
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <select data-f="accessType" class="px-2.5 py-1.5 rounded-lg border text-xs outline-none" style="background:var(--bg-elev); border-color:var(--line-2); color:var(--text);">
+              <option value="edit" ${item.accessType === 'edit' ? 'selected' : ''}>Leer y escribir</option>
+              <option value="view" ${item.accessType === 'view' ? 'selected' : ''}>Solo lectura</option>
+            </select>
+            <input type="number" data-f="amount" min="1" max="3650" value="${esc(item.amount)}" class="px-2.5 py-1.5 rounded-lg border text-xs outline-none" style="background:var(--bg-elev); border-color:var(--line-2); color:var(--text);">
+            <select data-f="unit" class="px-2.5 py-1.5 rounded-lg border text-xs outline-none" style="background:var(--bg-elev); border-color:var(--line-2); color:var(--text);">
+              <option value="minutes" ${item.unit === 'minutes' ? 'selected' : ''}>Minutos</option>
+              <option value="hours" ${item.unit === 'hours' ? 'selected' : ''}>Horas</option>
+              <option value="days" ${item.unit === 'days' ? 'selected' : ''}>Días</option>
+            </select>
+          </div>
+        `;
+
+        const mailBtn = row.querySelector('.send-pin-mail-btn');
+        if (mailBtn) {
+          mailBtn.onclick = () => {
+            const cName = row.querySelector('[data-f="name"]').value.trim() || 'Consultor';
+            const cEmail = row.querySelector('[data-f="email"]').value.trim();
+            if (!cEmail) { customAlert('Correo requerido', 'Ingresa el correo del consultor antes de enviar el PIN.'); return; }
+            row.dataset.pinSent = '1';
+            const pageUrl = location.href.split('#')[0];
+            const subj = encodeURIComponent(`${appSettings.appName || 'NOIR'}: Acceso al libro «${bookState.coverTitle}» con PIN de un solo uso`);
+            const body = encodeURIComponent(
+              `Hola ${cName},\n\n` +
+              `Se te ha compartido el libro «${bookState.coverTitle}» en ${appSettings.appName || 'NOIR'}.\n\n` +
+              `Tu PIN de activación (un solo uso): ${item.pin}\n\n` +
+              `Pasos para ingresar:\n` +
+              `1. Abre la aplicación: ${pageUrl}\n` +
+              `2. Selecciona el perfil Consultor\n` +
+              `3. Selecciona tu nombre (${cName}) e introduce el PIN: ${item.pin}\n` +
+              `4. Configura tu reconocimiento facial y/o contraseña personal\n\n` +
+              `Nota: El PIN se invalida automáticamente tras tu primer acceso.`
+            );
+            window.location.href = `mailto:${encodeURIComponent(cEmail)}?subject=${subj}&body=${body}`;
+          };
+        }
+
+        list.appendChild(row);
+      }
+    }
+
+    $('recipientsCount').addEventListener('input', (e) => {
+      const val = Math.max(1, Math.min(20, parseInt(e.target.value, 10) || 1));
+      renderShareRecipientsRows(val);
+    });
+
+    $('confirmShareBookBtn').onclick = async () => {
+      const rows = document.querySelectorAll('#recipientsList .rec-row');
+      const finalRecs = [];
+      for (const r of rows) {
+        const name = r.querySelector('[data-f="name"]').value.trim();
+        const email = r.querySelector('[data-f="email"]').value.trim().toLowerCase();
+        if (!name && !email) continue;
+        if (!name || !email) {
+          customAlert('Datos incompletos', 'Cada consultor debe tener nombre y correo electrónico.');
+          return;
+        }
+        const accessType = r.querySelector('[data-f="accessType"]').value;
+        const amt = Math.max(1, parseInt(r.querySelector('[data-f="amount"]').value, 10) || 24);
+        const unit = r.querySelector('[data-f="unit"]').value;
+        const mult = unit === 'days' ? 86400000 : (unit === 'minutes' ? 60000 : 3600000);
+        const expiryMs = r.dataset.expiry && Number(r.dataset.expiry) > Date.now()
+          ? Number(r.dataset.expiry)
+          : (Date.now() + amt * mult);
+
+        finalRecs.push({
+          id: r.dataset.recId,
+          name,
+          email,
+          accessType,
+          pin: r.dataset.pin || null,
+          pinSent: r.dataset.pinSent === '1',
+          passwordHash: r.dataset.passwordHash || null,
+          faceDescriptor: r.dataset.faceDescriptor ? JSON.parse(r.dataset.faceDescriptor) : null,
+          faceThumb: r.dataset.faceThumb || null,
+          expiry: expiryMs
+        });
+      }
+
+      bookState.recipients = finalRecs;
+      $('shareBookModal').classList.remove('active');
+      await syncRecipientsTableToSupabase(bookState.id, finalRecs);
+      await saveBookImmediate(true);
+      showToast('Accesos y PINs guardados en la nube');
+    };
+
+    async function syncRecipientsTableToSupabase(bookId, recs) {
+      try {
+        await supabaseClient.from('noir_book_recipients').delete().eq('book_id', bookId);
+        if (recs.length > 0) {
+          const rows = recs.map(r => ({
+            id: r.id,
+            book_id: bookId,
+            recipient_name: r.name,
+            recipient_email: r.email,
+            access_type: r.accessType || 'edit',
+            activation_pin_enc: r.pin || null,
+            invite_sent: !!r.pinSent,
+            password_hash: r.passwordHash || null,
+            face_descriptor: r.faceDescriptor || null,
+            face_thumb: r.faceThumb || null,
+            expiry_at: r.expiry ? new Date(r.expiry).toISOString() : null,
+            registered_at: r.passwordHash ? new Date().toISOString() : null
+          }));
+          await supabaseClient.from('noir_book_recipients').upsert(rows);
+        }
+      } catch (e) {
+        console.warn('Error sincronizando tabla noir_book_recipients:', e);
+      }
+    }
+
+    // =========================================================================
+    // 8. REGISTRO Y LOGIN GLOBAL DE CONSULTOR ANTES DE ENTRAR A LA BIBLIOTECA
+    // =========================================================================
+    async function startConsultantGlobalLogin() {
+      // Recopilar todos los consultores asignados a cualquier libro en la nube
+      try {
+        const latestBooks = await fetchAllBooksFromCloud();
+        if (latestBooks.length > 0) libraryBooks = latestBooks;
+      } catch (e) {}
+
+      const allEntries = [];
+      libraryBooks.forEach(book => {
+        (book.recipients || []).forEach(rec => {
+          if (!isRecipientExpired(rec)) {
+            allEntries.push({ book, rec });
+          }
+        });
+      });
+
+      if (allEntries.length === 0) {
+        customAlert('Sin accesos disponibles', 'Actualmente no hay libros compartidos vigentes para consultores.', 'fa-folder-open');
+        return;
+      }
+
+      // Agrupar por correo/nombre de consultor
+      const uniqueConsultants = [];
+      const seenEmails = new Set();
+      allEntries.forEach(({ book, rec }) => {
+        const key = (rec.email || rec.name).toLowerCase();
+        if (!seenEmails.has(key)) {
+          seenEmails.add(key);
+          uniqueConsultants.push({
+            name: rec.name,
+            email: rec.email,
+            hasRegistered: !!(rec.passwordHash || rec.faceDescriptor),
+            sampleBook: book,
+            sampleRec: rec
+          });
+        }
+      });
+
+      const btnsHtml = uniqueConsultants.map((c, idx) => {
+        const st = c.hasRegistered
+          ? '<span class="text-emerald-500 text-[11px] font-semibold">Registrado</span>'
+          : '<span class="text-amber-500 text-[11px] font-semibold">Activar con PIN</span>';
+        return `<button type="button" class="btn btn-secondary w-full justify-between !rounded-xl mb-2" data-pick-global-rec="${idx}">
+          <span class="font-semibold">${esc(c.name)}</span>${st}
+        </button>`;
+      }).join('');
+
+      customAlert('Selecciona tu perfil de Consultor', `<div class="mt-2">${btnsHtml}</div>`, 'fa-user-tie');
+
+      setTimeout(() => {
+        document.querySelectorAll('#customDialogText [data-pick-global-rec]').forEach(btn => {
+          btn.onclick = async () => {
+            const idx = Number(btn.dataset.pickGlobalRec);
+            const selected = uniqueConsultants[idx];
+            $('customDialogModal').classList.remove('active');
+            if (!selected) return;
+
+            if (selected.hasRegistered) {
+              await authenticateGlobalConsultant(selected);
+            } else {
+              await activateGlobalConsultantWithPin(selected);
+            }
+          };
+        });
+      }, 40);
+    }
+
+    async function activateGlobalConsultantWithPin(consultantInfo, prefillVal = '') {
+      const inp = $('customDialogInput');
+      let listening = true;
+
+      const onSpaceCheck = () => {
+        setTimeout(() => {
+          if (!listening || !inp) return;
+          const val = inp.value;
+          const spaceErr = validateSharePin(val);
+          if (spaceErr && /\s/.test(val)) {
+            listening = false;
+            inp.removeEventListener('input', onSpaceCheck);
+            $('customDialogModal').classList.remove('active');
+            dialogResolve = null;
+            customAlert('PIN no válido', spaceErr, 'fa-exclamation-triangle').then(() => {
+              activateGlobalConsultantWithPin(consultantInfo, val);
+            });
+          }
+        }, 0);
+      };
+
+      if (inp) inp.addEventListener('input', onSpaceCheck);
+
+      const enteredPin = await customPrompt('PIN de un solo uso', `Hola ${consultantInfo.name}, ingresa el PIN que recibiste (sin espacios):`, prefillVal);
+      listening = false;
+      if (inp) inp.removeEventListener('input', onSpaceCheck);
+      if (enteredPin === null) return;
+
+      const spaceErr = validateSharePin(enteredPin);
+      if (spaceErr) {
+        await customAlert('PIN no válido', spaceErr, 'fa-exclamation-triangle');
+        return activateGlobalConsultantWithPin(consultantInfo, enteredPin);
+      }
+
+      // Buscar coincidencia del PIN en los libros asignados a este consultor
+      const cleanEntered = enteredPin.toUpperCase();
+      let matchedRec = null;
+      libraryBooks.forEach(b => {
+        (b.recipients || []).forEach(r => {
+          const samePerson = (r.email && consultantInfo.email && r.email.toLowerCase() === consultantInfo.email.toLowerCase()) || r.name === consultantInfo.name;
+          if (samePerson && r.pin && String(r.pin).trim().toUpperCase() === cleanEntered) {
+            matchedRec = r;
+          }
+        });
+      });
+
+      if (!matchedRec) {
+        customAlert('PIN incorrecto', 'El PIN ingresado no coincide con ninguno de tus libros asignados.', 'fa-times-circle');
+        return;
+      }
+
+      const useFace = await customConfirm(
+        'Configura tu acceso personal',
+        `PIN válido. Elige cómo deseas proteger tu cuenta de Consultor:\n\n• Rostro + contraseña personal\n• Solo contraseña personal`,
+        false,
+        'Rostro + contraseña',
+        'Solo contraseña'
+      );
+      if (useFace === null) return;
+
+      let faceDescriptor = null;
+      let faceThumb = null;
+      if (useFace === true) {
+        const faceRes = await openFaceScanOverlay('register-recipient', consultantInfo.name);
+        if (faceRes && faceRes.ok && faceRes.descriptor) {
+          faceDescriptor = faceRes.descriptor;
+          faceThumb = faceRes.thumb || null;
+        }
+      }
+
+      let pwd = null;
+      while (!pwd) {
+        const p1 = await customPrompt('Crea tu contraseña personal', 'Mínimo 8 caracteres, mayúscula, minúscula y carácter especial (sin espacios):', '', true);
+        if (p1 === null) return;
+        const pErr = validateStrongPassword(p1);
+        if (pErr) {
+          await customAlert('Contraseña no válida', pErr, 'fa-exclamation-triangle');
+          continue;
+        }
+        const p2 = await customPrompt('Confirma tu contraseña', 'Vuelve a escribir tu contraseña:', '', true);
+        if (p2 !== p1) {
+          await customAlert('No coinciden', 'Las contraseñas no son iguales.');
+          continue;
+        }
+        pwd = p1;
+      }
+
+      const pwdHash = hashPassword(pwd);
+      if (faceThumb && String(faceThumb).startsWith('data:')) {
+        try {
+          faceThumb = await uploadDataUrlToStorage(`recipients/cons_${Date.now()}.jpg`, faceThumb);
+        } catch (e) {}
+      }
+
+      // Actualizar todas las asignaciones vigentes de este consultor y quemar el PIN
+      for (const b of libraryBooks) {
+        let modified = false;
+        (b.recipients || []).forEach(r => {
+          const samePerson = (r.email && consultantInfo.email && r.email.toLowerCase() === consultantInfo.email.toLowerCase()) || r.name === consultantInfo.name;
+          if (samePerson && !isRecipientExpired(r)) {
+            r.pin = null;
+            r.passwordHash = pwdHash;
+            if (faceDescriptor) r.faceDescriptor = faceDescriptor;
+            if (faceThumb) r.faceThumb = faceThumb;
+            unlockedConsultantBookRecs[b.id] = r;
+            modified = true;
+          }
+        });
+        if (modified) {
+          await syncRecipientsTableToSupabase(b.id, b.recipients);
+          await supabaseClient.from('noir_books').upsert(mapBookToRow(b), { onConflict: 'id' });
+        }
+      }
+
+      showToast(`Bienvenido ${consultantInfo.name}, acceso activado`);
+      completeLoginAsConsultant({ name: consultantInfo.name, email: consultantInfo.email });
+    }
+
+    async function authenticateGlobalConsultant(consultantInfo) {
+      const rec = consultantInfo.sampleRec;
+      const hasFace = isValidFaceTemplate(rec.faceDescriptor);
+
+      if (hasFace) {
+        const useFace = await customConfirm('Verificación de Consultor', `Hola ${consultantInfo.name}. ¿Cómo deseas ingresar?`, false, 'Escanear rostro', 'Usar contraseña');
+        if (useFace === true) {
+          pendingRecipientDescriptor = rec.faceDescriptor;
+          const res = await openFaceScanOverlay('verify-recipient');
+          pendingRecipientDescriptor = null;
+          if (res && res.ok) {
+            markAllMatchingBooksUnlocked(consultantInfo);
+            completeLoginAsConsultant({ name: consultantInfo.name, email: consultantInfo.email });
+          } else {
+            customAlert('No reconocido', 'No se pudo verificar tu rostro. Intenta con tu contraseña.', 'fa-times-circle');
+          }
+          return;
+        }
+      }
+
+      const pwd = await customPrompt('Contraseña personal', `Hola ${consultantInfo.name}, ingresa tu contraseña:`, '', true);
+      if (pwd === null) return;
+      if (verifyPassword(pwd, rec.passwordHash)) {
+        markAllMatchingBooksUnlocked(consultantInfo);
+        completeLoginAsConsultant({ name: consultantInfo.name, email: consultantInfo.email });
+      } else {
+        customAlert('Contraseña incorrecta', 'La contraseña no coincide.', 'fa-times-circle');
+      }
+    }
+
+    function markAllMatchingBooksUnlocked(consultantInfo) {
+      libraryBooks.forEach(b => {
+        (b.recipients || []).forEach(r => {
+          const samePerson = (r.email && consultantInfo.email && r.email.toLowerCase() === consultantInfo.email.toLowerCase()) || r.name === consultantInfo.name;
+          if (samePerson && !isRecipientExpired(r)) {
+            unlockedConsultantBookRecs[b.id] = r;
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 9. SINCRONIZACIÓN AUTOMÁTICA REAL EN TIEMPO REAL CON SUPABASE
+    // =========================================================================
+    function openLocalDatabase() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE, { keyPath: 'id' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveBookLocal(bookObj) {
+      try {
+        const db = await openLocalDatabase();
+        db.transaction(DB_STORE, 'readwrite').objectStore(DB_STORE).put(bookObj);
+      } catch (e) {}
+    }
+
+    async function loadAllBooksLocal() {
+      try {
+        const db = await openLocalDatabase();
+        return new Promise(res => {
+          const req = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).getAll();
+          req.onsuccess = () => res(req.result || []);
+          req.onerror = () => res([]);
+        });
+      } catch (e) { return []; }
+    }
+
+    function mapRowToBook(row) {
+      return {
+        id: row.id,
+        coverTitle: row.cover_title || 'NOIR',
+        spineColor: row.spine_color || '#18181b',
+        accentColor: row.accent_color || '#a1a1aa',
+        isClosed: Boolean(row.is_closed),
+        sheetsCount: Number(row.sheets_count) || DEFAULT_SHEETS,
+        currentSpread: Number(row.current_spread) || 0,
+        fontFamily: row.font_family || "'Caveat', cursive",
+        fontSize: Number(row.font_size) || 24,
+        inkColor: row.ink_color || '#1a2c4e',
+        showLines: row.show_lines !== undefined ? Boolean(row.show_lines) : true,
+        soundEnabled: row.sound_enabled !== undefined ? Boolean(row.sound_enabled) : true,
+        pages: Array.isArray(row.pages) ? row.pages : [],
+        recipients: Array.isArray(row.recipients) ? row.recipients : [],
+        createdAt: row.created_at || row.updated_at || '',
+        updatedAt: row.updated_at || ''
+      };
+    }
+
+    function mapBookToRow(b) {
+      return {
+        id: b.id,
+        cover_title: b.coverTitle || 'NOIR',
+        spine_color: b.spineColor || '#18181b',
+        accent_color: b.accentColor || '#a1a1aa',
+        is_closed: Boolean(b.isClosed),
+        sheets_count: Number(b.sheetsCount) || DEFAULT_SHEETS,
+        current_spread: Number(b.currentSpread) || 0,
+        font_family: b.fontFamily || "'Caveat', cursive",
+        font_size: Number(b.fontSize) || 24,
+        ink_color: b.inkColor || '#1a2c4e',
+        show_lines: Boolean(b.showLines),
+        sound_enabled: Boolean(b.soundEnabled),
+        pages: Array.isArray(b.pages) ? b.pages : [],
+        recipients: Array.isArray(b.recipients) ? b.recipients : [],
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    async function fetchAllBooksFromCloud() {
+      const { data, error } = await supabaseClient.from('noir_books').select('*');
+      if (error) throw error;
+      const list = (data || []).map(mapRowToBook);
+      list.sort((a, b) => (a.createdAt || a.id).localeCompare(b.createdAt || b.id));
+      return list;
+    }
+
+    async function uploadDataUrlToStorage(path, dataUrl) {
+      const [meta, b64] = dataUrl.split(',');
+      const mime = (meta.match(/data:([^;]+)/) || [])[1] || 'application/octet-stream';
+      const bin = atob(b64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const blob = new Blob([arr], { type: mime });
+      const { error } = await supabaseClient.storage.from(STORAGE_BUCKET).upload(path, blob, { upsert: true, contentType: mime });
+      if (error) throw error;
+      const { data } = supabaseClient.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+      return data.publicUrl;
+    }
+
+    async function uploadFileToStorage(path, file) {
+      const { error } = await supabaseClient.storage.from(STORAGE_BUCKET).upload(path, file, { upsert: true, contentType: file.type });
+      if (error) throw error;
+      const { data } = supabaseClient.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+      return data.publicUrl;
+    }
+
+    async function saveBookImmediate(force = false) {
+      if (!bookState) return;
+      ensurePagesArray();
+      const idx = libraryBooks.findIndex(b => b.id === bookState.id);
+      if (idx >= 0) libraryBooks[idx] = { ...bookState };
+      else libraryBooks.push({ ...bookState });
+      saveBookLocal(bookState);
+
+      if (isSyncingToCloud && !force) {
+        pendingLocalChanges = true;
+        return;
+      }
+
+      isSyncingToCloud = true;
+      pendingLocalChanges = false;
+      lastLocalSaveTimestamp = Date.now();
+      setCloudStatus('syncing', 'Guardando en nube...');
+
+      try {
+        const row = mapBookToRow(bookState);
+        const { error } = await supabaseClient.from('noir_books').upsert(row, { onConflict: 'id' });
+        if (error) throw error;
+        setCloudStatus('ok', 'Sincronizado en tiempo real');
+      } catch (err) {
+        console.error('Error guardando automáticamente en Supabase:', err);
+        setCloudStatus('error', err.message || 'Error de conexión');
+      } finally {
+        isSyncingToCloud = false;
+        if (pendingLocalChanges) {
+          saveBookImmediate(true);
+        }
+      }
+    }
+
+    function triggerAutoSave() {
+      if (!bookState) return;
+      pendingLocalChanges = true;
+      lastLocalSaveTimestamp = Date.now();
+      setCloudStatus('syncing', 'Sincronizando...');
+      clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = setTimeout(() => {
+        saveBookImmediate(false);
+      }, 150);
+    }
+
+    window.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && pendingLocalChanges) {
+        clearTimeout(saveDebounceTimer);
+        saveBookImmediate(true);
+      }
+    });
+
+    async function applyIncomingCloudBook(incoming) {
+      const idx = libraryBooks.findIndex(b => b.id === incoming.id);
+      if (idx >= 0) libraryBooks[idx] = incoming;
+      else libraryBooks.push(incoming);
+      await saveBookLocal(incoming);
+
+      if (!$('libraryView').classList.contains('hidden')) {
+        renderLibraryShelves();
+      }
+
+      if (!bookState || incoming.id !== bookState.id) return;
+      if (pendingLocalChanges || isSyncingToCloud || (Date.now() - lastLocalSaveTimestamp < 600)) return;
+
+      const samePages = JSON.stringify(incoming.pages) === JSON.stringify(bookState.pages);
+      const sameMeta = incoming.coverTitle === bookState.coverTitle &&
+        incoming.sheetsCount === bookState.sheetsCount &&
+        incoming.fontSize === bookState.fontSize &&
+        incoming.fontFamily === bookState.fontFamily &&
+        incoming.inkColor === bookState.inkColor &&
+        incoming.showLines === bookState.showLines;
+
+      if (samePages && sameMeta) return;
+
+      const activeEl = document.activeElement;
+      const isTyping = activeEl && (activeEl.isContentEditable || activeEl.tagName === 'TEXTAREA');
+
+      bookState = {
+        ...bookState,
+        ...incoming,
+        currentSpread: bookState.currentSpread
+      };
+      ensurePagesArray();
+      applyBookVisualSettings();
+
+      if (!isTyping) {
+        if (!$('bookWrapper').classList.contains('hidden')) renderSpread();
+      } else {
+        document.querySelectorAll('.book-page').forEach(pEl => {
+          const pIdx = Number(pEl.dataset.pageIndex);
+          const ed = pEl.querySelector('.handwriting-editor');
+          if (ed && ed !== activeEl && bookState.pages[pIdx]) {
+            ed.innerText = bookState.pages[pIdx].text || '';
+            fitPageText(ed);
+          }
+        });
+      }
+      setCloudStatus('ok', 'Sincronizado en tiempo real');
+    }
+
+    function setupRealtimeAndAutoPull() {
+      if (realtimeChannel) supabaseClient.removeChannel(realtimeChannel);
+
+      realtimeChannel = supabaseClient
+        .channel('noir_realtime_all_' + Math.random().toString(36).slice(2, 7))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'noir_books' }, async payload => {
+          if (payload.eventType === 'DELETE' && payload.old?.id) {
+            const delId = payload.old.id;
+            libraryBooks = libraryBooks.filter(b => b.id !== delId);
+            if (isAuthenticated && !$('libraryView').classList.contains('hidden')) renderLibraryShelves();
+            if (bookState && bookState.id === delId) {
+              showLibraryView();
+              showToast('Este libro fue eliminado');
+            }
+          } else if (payload.new) {
+            await applyIncomingCloudBook(mapRowToBook(payload.new));
+          }
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'noir_settings' }, async payload => {
+          if (payload.new && payload.new.data) {
+            appSettings = { ...DEFAULT_SETTINGS, ...payload.new.data };
+            localStorage.setItem('noir_settings_v2', JSON.stringify(appSettings));
+            applyTheme(appSettings.theme);
+            applyIntroSettingsUI();
+            renderFaceList();
+          }
+        })
+        .subscribe(status => {
+          if (status === 'SUBSCRIBED') setCloudStatus('ok', 'Sincronizado en tiempo real');
+        });
+
+      if (autoSyncPollTimer) clearInterval(autoSyncPollTimer);
+      autoSyncPollTimer = setInterval(async () => {
+        if (pendingLocalChanges || isSyncingToCloud || (Date.now() - lastLocalSaveTimestamp < 700)) return;
+        try {
+          const remoteBooks = await fetchAllBooksFromCloud();
+          const remoteIds = new Set(remoteBooks.map(b => b.id));
+          if (libraryBooks.some(b => !remoteIds.has(b.id))) {
+            libraryBooks = remoteBooks;
+            if (isAuthenticated && !$('libraryView').classList.contains('hidden')) renderLibraryShelves();
+          }
+          for (const rb of remoteBooks) {
+            await applyIncomingCloudBook(rb);
+          }
+        } catch (e) {}
+      }, 2000);
+    }
+
+    // =========================================================================
+    // 10. BIBLIOTECA FILTRADA POR PERFIL (SOLO LIBROS AUTORIZADOS PARA CONSULTOR)
+    // =========================================================================
+    function showLibraryView() {
+      if (!isAuthenticated) return;
+      closeEstucheDropdown();
+      bookState = null;
+      $('bookWrapper').classList.add('hidden');
+      $('floatingDock').classList.add('collapsed');
+      $('topLibraryBtn').classList.add('hidden');
+      $('estucheSharePinBtn').classList.add('hidden');
+      $('libraryView').classList.remove('hidden');
+      renderLibraryShelves();
+      lucide.createIcons();
+    }
+
+    function openBookInStage(book, readOnly = false) {
+      bookState = {
+        ...createDefaultBook(book.id, book.coverTitle, book.spineColor),
+        ...book,
+        isClosed: false,
+        readOnly
+      };
+      ensurePagesArray();
+      applyBookVisualSettings();
+
+      $('libraryView').classList.add('hidden');
+      $('bookWrapper').classList.remove('hidden', 'is-closed');
+      $('closedCoverView').classList.add('hidden');
+      $('openBookCover').classList.remove('hidden');
+      $('topLibraryBtn').classList.remove('hidden');
+
+      if (userRole === 'admin') {
+        $('floatingDock').classList.remove('collapsed');
+        $('estucheSharePinBtn').classList.remove('hidden');
+      } else {
+        $('floatingDock').classList.toggle('collapsed', readOnly);
+        $('estucheSharePinBtn').classList.add('hidden');
+      }
+
+      renderSpread();
+      lucide.createIcons();
+    }
+
+    function getVisibleBooksForCurrentUser() {
+      if (userRole === 'admin') return libraryBooks;
+      if (!authenticatedConsultantIdentity) return [];
+      const idEmail = (authenticatedConsultantIdentity.email || '').toLowerCase();
+      const idName = authenticatedConsultantIdentity.name || '';
+      return libraryBooks.filter(book => {
+        return (book.recipients || []).some(r => {
+          const samePerson = (r.email && idEmail && r.email.toLowerCase() === idEmail) || r.name === idName;
+          return samePerson && !isRecipientExpired(r);
+        });
+      });
+    }
+
+    function renderLibraryShelves() {
+      const container = $('libraryShelvesContainer');
+      container.innerHTML = '';
+
+      const isAdmin = userRole === 'admin';
+      $('createBookForm').style.display = isAdmin ? 'flex' : 'none';
+      $('librarySubtitleHeader').textContent = isAdmin
+        ? 'Selecciona un libro en el librero o crea uno nuevo por tema'
+        : `Libros autorizados para ${authenticatedConsultantIdentity?.name || 'Consultor'}`;
+
+      const booksToShow = getVisibleBooksForCurrentUser();
+
+      if (!booksToShow.length) {
+        container.innerHTML = `<div class="text-center text-zinc-200 text-xs py-12">No tienes libros asignados en este momento.</div>`;
+        return;
+      }
+
+      const perShelf = isMobile ? 3 : 7;
+      for (let s = 0; s < booksToShow.length; s += perShelf) {
+        const shelfBooks = booksToShow.slice(s, s + perShelf);
+        const shelfEl = document.createElement('div');
+        shelfEl.className = 'bookshelf-row';
+
+        shelfBooks.forEach(book => {
+          const card = document.createElement('div');
+          card.className = 'spine-book-card';
+          const c = book.spineColor || '#18181b';
+          card.style.background = `linear-gradient(90deg, rgba(0,0,0,0.45) 0%, ${c} 22%, ${c} 82%, rgba(0,0,0,0.55) 100%)`;
+
+          if (isAdmin) {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'spine-delete-btn';
+            delBtn.innerHTML = '✕';
+            delBtn.title = 'Eliminar libro';
+            delBtn.onclick = async ev => {
+              ev.stopPropagation();
+              if (libraryBooks.length <= 1) {
+                showToast('Debe quedar al menos un libro en la biblioteca');
+                return;
+              }
+              const ok = await customConfirm('Eliminar libro', `¿Eliminar permanentemente «${book.coverTitle}»?`, true);
+              if (!ok) return;
+              libraryBooks = libraryBooks.filter(b => b.id !== book.id);
+              renderLibraryShelves();
+              await supabaseClient.from('noir_books').delete().eq('id', book.id);
+              showToast(`Libro "${book.coverTitle}" eliminado`);
+            };
+            card.appendChild(delBtn);
+          }
+
+          const topBand = document.createElement('div');
+          topBand.className = 'spine-band';
+          topBand.style.backgroundColor = book.accentColor || '#a1a1aa';
+
+          const titleEl = document.createElement('div');
+          titleEl.className = 'spine-title';
+          titleEl.style.color = '#f4f4f5';
+          titleEl.textContent = book.coverTitle || 'SIN TÍTULO';
+
+          const bottomBand = document.createElement('div');
+          bottomBand.className = 'spine-band';
+          bottomBand.style.backgroundColor = book.accentColor || '#a1a1aa';
+
+          card.appendChild(topBand);
+          card.appendChild(titleEl);
+          card.appendChild(bottomBand);
+
+          const recCount = (book.recipients || []).length;
+          if (isAdmin && recCount > 0) {
+            const badge = document.createElement('div');
+            badge.className = 'spine-badge-shared';
+            badge.innerHTML = `<i class="fas fa-users"></i> ${recCount}`;
+            card.appendChild(badge);
+          }
+
+          card.onclick = () => {
+            if (isAdmin) {
+              openBookInStage(book, false);
+            } else {
+              const rec = (book.recipients || []).find(r =>
+                ((r.email && authenticatedConsultantIdentity?.email && r.email.toLowerCase() === authenticatedConsultantIdentity.email.toLowerCase()) ||
+                r.name === authenticatedConsultantIdentity?.name) && !isRecipientExpired(r)
+              );
+              if (!rec) {
+                customAlert('Acceso expirado', 'Ya no tienes acceso vigente a este libro.', 'fa-clock');
+                renderLibraryShelves();
+                return;
+              }
+              openBookInStage(book, rec.accessType === 'view');
+            }
+          };
+
+          shelfEl.appendChild(card);
+        });
+
+        container.appendChild(shelfEl);
+      }
+    }
+
+    $('createBookForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (userRole !== 'admin') return;
+      const inputEl = $('newBookTitleInput');
+      const colorEl = $('newBookColorInput');
+      const title = inputEl.value.trim();
+      if (!title) return;
+
+      const newId = 'book_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const newBook = createDefaultBook(newId, title, colorEl.value || '#18181b');
+      libraryBooks.push(newBook);
+      inputEl.value = '';
+      renderLibraryShelves();
+
+      bookState = newBook;
+      await saveBookImmediate(true);
+      openBookInStage(newBook, false);
+      showToast(`Libro "${title}" creado`);
+    });
+
+    // =========================================================================
+    // 11. MOTOR DEL LIBRO HIPERREALISTA (PÁGINAS, AUTO-AJUSTE DE LETRA, 3D)
+    // =========================================================================
+    const AudioEngine = {
+      ctx: null,
+      playPageTurn() {
+        if (!bookState || !bookState.soundEnabled) return;
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (!this.ctx) return;
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          const dur = 0.4, size = this.ctx.sampleRate * dur;
+          const buf = this.ctx.createBuffer(1, size, this.ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < size; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / size) * Math.PI) * 0.32;
+          const src = this.ctx.createBufferSource(); src.buffer = buf;
+          const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 950;
+          const g = this.ctx.createGain(); g.gain.value = 0.35;
+          src.connect(flt); flt.connect(g); g.connect(this.ctx.destination); src.start();
+        } catch (e) {}
+      }
+    };
+
+    function ensurePagesArray() {
+      if (!bookState) return;
+      const total = (Number(bookState.sheetsCount) || DEFAULT_SHEETS) * 2;
+      if (!Array.isArray(bookState.pages)) bookState.pages = [];
+      while (bookState.pages.length < total) bookState.pages.push(createEmptyPage());
+      bookState.pages.forEach(p => {
+        if (!p.date) p.date = getTodayFormatted();
+        if (!p.align) p.align = 'left';
+        if (!p.columns) p.columns = 1;
+        if (!Array.isArray(p.items)) p.items = [];
+      });
+    }
+
+    function applyEditorColumnsStyle(editor, cols) {
+      const count = Number(cols) || 1;
+      editor.style.display = 'block';
+      editor.style.columnCount = count <= 1 ? 'auto' : String(count);
+    }
+
+    function fitPageText(editor) {
+      if (!editor || !bookState) return;
+      const baseSize = Number(bookState.fontSize) || 24;
+      editor.style.fontSize = `${baseSize}px`;
+      if (editor.scrollHeight <= editor.clientHeight + 2 && editor.scrollWidth <= editor.clientWidth + 2) return;
+      let cur = baseSize;
+      while (cur > 9 && (editor.scrollHeight > editor.clientHeight + 2 || editor.scrollWidth > editor.clientWidth + 2)) {
+        cur -= 0.5;
+        editor.style.fontSize = `${cur}px`;
+      }
+    }
+
+    function fitAllVisiblePages() {
+      document.querySelectorAll('.handwriting-editor').forEach(ed => fitPageText(ed));
+    }
+
+    function updateBookThickness() {
+      if (!bookState) return;
+      const totalPages = bookState.sheetsCount * 2;
+      const currentPos = isMobile ? bookState.currentSpread : bookState.currentSpread * 2;
+      const ratio = Math.min(1, Math.max(0, currentPos / Math.max(1, totalPages - 1)));
+      const maxStack = isMobile ? 10 : 20;
+      $('stackLeft').style.width = `${Math.max(3, Math.round(ratio * maxStack))}px`;
+      $('stackRight').style.width = `${Math.max(3, Math.round((1 - ratio) * maxStack))}px`;
+    }
+
+    function syncToolbarWithActivePage() {
+      if (!bookState) return;
+      const page = bookState.pages[activePageIndex];
+      if (!page) return;
+      document.querySelectorAll('.align-btn').forEach(b => b.classList.toggle('active', b.dataset.align === (page.align || 'left')));
+      const cols = page.columns || 1;
+      $('columnsLabel').textContent = `${cols} Col${cols > 1 ? 's' : ''}`;
+    }
+
+    function buildPageElement(pageIndex, sideClass) {
+      const pageData = bookState.pages[pageIndex] || createEmptyPage();
+      const totalPages = bookState.sheetsCount * 2;
+      const sheetNumber = Math.floor(pageIndex / 2) + 1;
+      const readOnly = Boolean(bookState.readOnly);
+
+      const pageEl = document.createElement('div');
+      pageEl.className = `book-page ${sideClass}`;
+      pageEl.dataset.pageIndex = pageIndex;
+
+      const texture = document.createElement('div');
+      texture.className = 'paper-texture';
+      pageEl.appendChild(texture);
+
+      const header = document.createElement('div');
+      header.className = 'page-header';
+      const sheetSpan = document.createElement('span');
+      sheetSpan.textContent = `Hoja ${sheetNumber} de ${bookState.sheetsCount}`;
+
+      const dateSpan = document.createElement('span');
+      dateSpan.className = 'editable-date';
+      dateSpan.contentEditable = readOnly ? 'false' : 'true';
+      dateSpan.spellcheck = false;
+      dateSpan.textContent = pageData.date || getTodayFormatted();
+      if (!readOnly) {
+        dateSpan.addEventListener('input', () => {
+          bookState.pages[pageIndex].date = dateSpan.textContent;
+          triggerAutoSave();
+        });
+        dateSpan.addEventListener('pointerdown', e => e.stopPropagation());
+      }
+      header.appendChild(sheetSpan);
+      header.appendChild(dateSpan);
+      pageEl.appendChild(header);
+
+      const editor = document.createElement('div');
+      editor.className = `handwriting-editor ${bookState.showLines ? 'paper-ruled' : ''}`;
+      editor.contentEditable = readOnly ? 'false' : 'true';
+      editor.spellcheck = false;
+      editor.innerText = pageData.text || '';
+      editor.style.textAlign = pageData.align || 'left';
+      applyEditorColumnsStyle(editor, pageData.columns || 1);
+
+      if (!readOnly) {
+        editor.addEventListener('focus', () => {
+          activePageIndex = pageIndex;
+          syncToolbarWithActivePage();
+        });
+        editor.addEventListener('input', () => {
+          activePageIndex = pageIndex;
+          bookState.pages[pageIndex].text = editor.innerText;
+          fitPageText(editor);
+          triggerAutoSave();
+        });
+      }
+      pageEl.appendChild(editor);
+
+      const canvas = document.createElement('canvas');
+      canvas.className = `drawing-canvas ${drawMode && !readOnly ? 'active-draw' : ''}`;
+      pageEl.appendChild(canvas);
+      setupDrawingCanvas(canvas, pageIndex, readOnly);
+
+      const itemsLayer = document.createElement('div');
+      itemsLayer.className = 'items-layer';
+      pageEl.appendChild(itemsLayer);
+      (pageData.items || []).forEach(item => {
+        itemsLayer.appendChild(createDraggable3DNode(item, pageIndex, itemsLayer, readOnly));
+      });
+
+      const footer = document.createElement('div');
+      footer.className = 'page-footer';
+      footer.textContent = `— ${pageIndex + 1} / ${totalPages} —`;
+      pageEl.appendChild(footer);
+
+      pageEl.addEventListener('pointerdown', () => {
+        activePageIndex = pageIndex;
+        syncToolbarWithActivePage();
+      });
+
+      requestAnimationFrame(() => fitPageText(editor));
+      return pageEl;
+    }
+
+    function renderSpread() {
+      if (!bookState) return;
+      const stage = $('pagesStage');
+      stage.querySelectorAll('.book-page').forEach(p => p.remove());
+
+      const totalPages = bookState.sheetsCount * 2;
+      if (isMobile) {
+        if (bookState.currentSpread >= totalPages) bookState.currentSpread = totalPages - 1;
+        if (bookState.currentSpread < 0) bookState.currentSpread = 0;
+        activePageIndex = bookState.currentSpread;
+        stage.appendChild(buildPageElement(bookState.currentSpread, 'page-right'));
+      } else {
+        const maxSpreads = bookState.sheetsCount - 1;
+        if (bookState.currentSpread > maxSpreads) bookState.currentSpread = maxSpreads;
+        if (bookState.currentSpread < 0) bookState.currentSpread = 0;
+        const leftIdx = bookState.currentSpread * 2;
+        activePageIndex = leftIdx;
+        stage.appendChild(buildPageElement(leftIdx, 'page-left'));
+        stage.appendChild(buildPageElement(leftIdx + 1, 'page-right'));
+      }
+
+      syncToolbarWithActivePage();
+      updateBookThickness();
+      requestAnimationFrame(() => fitAllVisiblePages());
+    }
+
+    function setBookClosed(closed) {
+      if (!bookState) return;
+      bookState.isClosed = closed;
+      AudioEngine.playPageTurn();
+      if (closed) {
+        $('bookWrapper').classList.add('is-closed');
+        $('closedCoverView').classList.remove('hidden');
+        $('openBookCover').classList.add('hidden');
+        $('floatingDock').classList.add('collapsed');
+      } else {
+        $('bookWrapper').classList.remove('is-closed');
+        $('closedCoverView').classList.add('hidden');
+        $('openBookCover').classList.remove('hidden');
+        if (!bookState.readOnly) $('floatingDock').classList.remove('collapsed');
+        renderSpread();
+      }
+      triggerAutoSave();
+    }
+
+    function turnPage(direction) {
+      if (!bookState || $('bookWrapper').classList.contains('hidden')) return;
+      if (document.querySelector('.modal-overlay.active')) return;
+
+      if (bookState.isClosed) {
+        if (direction === 'next') setBookClosed(false);
+        return;
+      }
+      if (isAnimating) return;
+
+      const totalPages = bookState.sheetsCount * 2;
+      const maxIndex = isMobile ? totalPages - 1 : bookState.sheetsCount - 1;
+
+      if (direction === 'next' && bookState.currentSpread >= maxIndex) {
+        showToast('Fin del libro');
+        return;
+      }
+      if (direction === 'prev' && bookState.currentSpread <= 0) {
+        setBookClosed(true);
+        return;
+      }
+
+      isAnimating = true;
+      AudioEngine.playPageTurn();
+      if (document.activeElement?.blur) document.activeElement.blur();
+
+      const stage = $('pagesStage');
+      const flipSheet = document.createElement('div');
+      flipSheet.className = `flip-sheet ${isMobile ? 'mobile-mode' : ''}`;
+      flipSheet.innerHTML = `
+        <div class="flip-sheet-front paper-texture ${bookState.showLines ? 'paper-ruled' : ''}"><div class="flip-sheen"></div></div>
+        <div class="flip-sheet-back paper-texture ${bookState.showLines ? 'paper-ruled' : ''}"><div class="flip-sheen"></div></div>
+      `;
+
+      if (isMobile) {
+        flipSheet.style.left = '0';
+        flipSheet.style.transformOrigin = 'left center';
+        flipSheet.style.transform = direction === 'next' ? 'rotateY(0deg)' : 'rotateY(-180deg)';
+        stage.appendChild(flipSheet);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          flipSheet.style.transform = direction === 'next' ? 'rotateY(-180deg)' : 'rotateY(0deg)';
+        }));
+      } else {
+        flipSheet.style.left = direction === 'next' ? '50%' : '0%';
+        flipSheet.style.transformOrigin = direction === 'next' ? 'left center' : 'right center';
+        flipSheet.style.transform = 'rotateY(0deg)';
+        stage.appendChild(flipSheet);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          flipSheet.style.transform = direction === 'next' ? 'rotateY(-180deg)' : 'rotateY(180deg)';
+        }));
+      }
+
+      setTimeout(() => {
+        bookState.currentSpread += (direction === 'next' ? 1 : -1);
+        renderSpread();
+        triggerAutoSave();
+        flipSheet.remove();
+        isAnimating = false;
+      }, 700);
+    }
+
+    window.addEventListener('keydown', e => {
+      if (!$('roleGateOverlay').classList.contains('hidden') && !document.querySelector('.modal-overlay.active')) {
+        if (e.key === 'ArrowLeft') setVisibleProfile(activeCardIndex - 1);
+        if (e.key === 'ArrowRight') setVisibleProfile(activeCardIndex + 1);
+        return;
+      }
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      if (!bookState || $('bookWrapper').classList.contains('hidden')) return;
+      if (document.querySelector('.modal-overlay.active')) return;
+
+      const activeEl = document.activeElement;
+      const isEditing = activeEl && (activeEl.isContentEditable || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'INPUT');
+      if (!isEditing || e.ctrlKey || e.metaKey || activeEl.textContent.trim().length === 0) {
+        e.preventDefault();
+        turnPage(e.key === 'ArrowRight' ? 'next' : 'prev');
+      }
+    }, true);
+
+    function bindDoubleTapEdge(el, dir) {
+      let lastTap = 0;
+      el.addEventListener('pointerup', e => {
+        const now = Date.now();
+        if (now - lastTap < 350) {
+          e.preventDefault();
+          const r = document.createElement('div');
+          r.className = 'tap-ripple';
+          r.style.left = `${e.clientX}px`; r.style.top = `${e.clientY}px`;
+          document.body.appendChild(r);
+          setTimeout(() => r.remove(), 600);
+          turnPage(dir);
+          lastTap = 0;
+        } else lastTap = now;
+      });
+    }
+    bindDoubleTapEdge($('edgeLeft'), 'prev');
+    bindDoubleTapEdge($('edgeRight'), 'next');
+
+    function setupDrawingCanvas(canvas, pageIndex, readOnly) {
+      const ctx = canvas.getContext('2d');
+      let isDrawing = false, points = [];
+
+      requestAnimationFrame(() => {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.scale(dpr, dpr);
+        const saved = bookState.pages[pageIndex]?.drawingDataUrl;
+        if (saved) {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => ctx.drawImage(img, 0, 0, rect.width, rect.height);
+          img.src = saved;
+        }
+      });
+
+      if (readOnly) return;
+
+      canvas.addEventListener('pointerdown', e => {
+        if (!drawMode) return;
+        e.stopPropagation();
+        activePageIndex = pageIndex;
+        isDrawing = true;
+        canvas.setPointerCapture(e.pointerId);
+        const rect = canvas.getBoundingClientRect();
+        points = [{ x: e.clientX - rect.left, y: e.clientY - rect.top }];
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        if (!isDrawing || !drawMode) return;
+        const rect = canvas.getBoundingClientRect();
+        points.push({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        if (eraserMode) {
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.lineWidth = brushThickness * 4;
+        } else {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = bookState.inkColor;
+          ctx.lineWidth = brushThickness;
+        }
+        if (points.length >= 3) {
+          const l = points.length;
+          const p1 = points[l - 3], p2 = points[l - 2], p3 = points[l - 1];
+          ctx.beginPath();
+          ctx.moveTo((p1.x + p2.x) / 2, (p1.y + p2.y) / 2);
+          ctx.quadraticCurveTo(p2.x, p2.y, (p2.x + p3.x) / 2, (p2.y + p3.y) / 2);
+          ctx.stroke();
+        }
+      });
+
+      const finish = e => {
+        if (!isDrawing) return;
+        isDrawing = false;
+        try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+        ctx.globalCompositeOperation = 'source-over';
+        bookState.pages[pageIndex].drawingDataUrl = canvas.toDataURL('image/png');
+        triggerAutoSave();
+        canvas.toBlob(async blob => {
+          if (!blob) return;
+          try {
+            const url = await uploadFileToStorage(`${bookState.id}/drawings/p_${pageIndex}_${Date.now()}.png`, new File([blob], 'draw.png', { type: 'image/png' }));
+            bookState.pages[pageIndex].drawingDataUrl = url;
+            triggerAutoSave();
+          } catch (err) {}
+        }, 'image/png');
+      };
+      canvas.addEventListener('pointerup', finish);
+      canvas.addEventListener('pointercancel', finish);
+    }
+
+    function clampToPageBounds(item, container) {
+      const pad = 8;
+      const maxW = Math.max(80, container.clientWidth - pad * 2);
+      const maxH = Math.max(80, container.clientHeight - pad * 2);
+      item.width = Math.min(Math.max(70, item.width), maxW);
+      item.height = Math.min(Math.max(70, item.height), maxH);
+      item.x = Math.min(Math.max(pad, item.x), Math.max(pad, container.clientWidth - item.width - pad));
+      item.y = Math.min(Math.max(pad, item.y), Math.max(pad, container.clientHeight - item.height - pad));
+    }
+
+    function createDraggable3DNode(item, pageIndex, container, readOnly) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'sticker-item';
+      wrapper.style.left = `${item.x}px`; wrapper.style.top = `${item.y}px`;
+      wrapper.style.width = `${item.width}px`; wrapper.style.height = `${item.height}px`;
+      wrapper.style.transform = `rotate(${item.rotation || 0}deg)`;
+
+      if (item.type === 'sticker') {
+        wrapper.innerHTML = `<div class="sticker-body"><img src="${item.src}" alt=""></div>`;
+      } else if (item.type === 'postit') {
+        const note = document.createElement('div');
+        note.className = 'postit-note';
+        note.style.backgroundColor = item.color || '#fef08a';
+        const ta = document.createElement('textarea');
+        ta.className = 'postit-textarea';
+        ta.placeholder = 'Nota rápida...';
+        ta.value = item.text || '';
+        ta.readOnly = readOnly;
+        if (!readOnly) {
+          ta.addEventListener('input', () => { item.text = ta.value; triggerAutoSave(); });
+          ta.addEventListener('pointerdown', e => {
+            e.stopPropagation();
+            document.querySelectorAll('.sticker-item').forEach(el => el.classList.remove('selected'));
+            wrapper.classList.add('selected');
+          });
+        }
+        note.appendChild(ta);
+        wrapper.appendChild(note);
+      } else if (item.type === 'video') {
+        wrapper.innerHTML = `
+          <div class="video-polaroid w-full h-full">
+            <div class="washi-tape washi-tl"></div>
+            <div class="washi-tape washi-tr"></div>
+            <video src="${item.src}" controls playsinline loop></video>
+          </div>`;
+      }
+
+      if (!readOnly) {
+        const ctrls = document.createElement('div');
+        ctrls.className = 'item-controls';
+        const del = document.createElement('button');
+        del.className = 'w-6 h-6 rounded-full bg-red-700 text-white text-xs flex items-center justify-center shadow';
+        del.textContent = '✕';
+        del.addEventListener('pointerdown', e => {
+          e.stopPropagation();
+          bookState.pages[pageIndex].items = bookState.pages[pageIndex].items.filter(i => i.id !== item.id);
+          wrapper.remove();
+          triggerAutoSave();
+        });
+        ctrls.appendChild(del);
+        wrapper.appendChild(ctrls);
+
+        const rh = document.createElement('div'); rh.className = 'resize-handle'; rh.textContent = '⤡';
+        const roth = document.createElement('div'); roth.className = 'rotate-handle'; roth.textContent = '↻';
+        wrapper.appendChild(rh); wrapper.appendChild(roth);
+
+        wrapper.addEventListener('pointerdown', e => {
+          if (e.target === rh || e.target === roth || e.target.tagName === 'VIDEO' || e.target.tagName === 'TEXTAREA') return;
+          e.stopPropagation();
+          document.querySelectorAll('.sticker-item').forEach(el => el.classList.remove('selected'));
+          wrapper.classList.add('selected');
+          const sX = e.clientX, sY = e.clientY, oX = item.x, oY = item.y;
+          wrapper.setPointerCapture(e.pointerId);
+          const onM = ev => {
+            item.x = oX + (ev.clientX - sX); item.y = oY + (ev.clientY - sY);
+            clampToPageBounds(item, container);
+            wrapper.style.left = `${item.x}px`; wrapper.style.top = `${item.y}px`;
+          };
+          const onU = ev => {
+            try { wrapper.releasePointerCapture(ev.pointerId); } catch (_) {}
+            wrapper.removeEventListener('pointermove', onM);
+            wrapper.removeEventListener('pointerup', onU);
+            triggerAutoSave();
+          };
+          wrapper.addEventListener('pointermove', onM);
+          wrapper.addEventListener('pointerup', onU);
+        });
+
+        rh.addEventListener('pointerdown', e => {
+          e.stopPropagation();
+          const sX = e.clientX, sY = e.clientY, oW = item.width, oH = item.height;
+          rh.setPointerCapture(e.pointerId);
+          const onM = ev => {
+            item.width = oW + (ev.clientX - sX); item.height = oH + (ev.clientY - sY);
+            clampToPageBounds(item, container);
+            wrapper.style.width = `${item.width}px`; wrapper.style.height = `${item.height}px`;
+          };
+          const onU = ev => {
+            try { rh.releasePointerCapture(ev.pointerId); } catch (_) {}
+            rh.removeEventListener('pointermove', onM);
+            rh.removeEventListener('pointerup', onU);
+            triggerAutoSave();
+          };
+          rh.addEventListener('pointermove', onM);
+          rh.addEventListener('pointerup', onU);
+        });
+
+        roth.addEventListener('pointerdown', e => {
+          e.stopPropagation();
+          const rect = wrapper.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+          roth.setPointerCapture(e.pointerId);
+          const onM = ev => {
+            item.rotation = Math.round(Math.atan2(ev.clientY - cy, ev.clientX - cx) * (180 / Math.PI) - 135);
+            wrapper.style.transform = `rotate(${item.rotation}deg)`;
+          };
+          const onU = ev => {
+            try { roth.releasePointerCapture(ev.pointerId); } catch (_) {}
+            roth.removeEventListener('pointermove', onM);
+            roth.removeEventListener('pointerup', onU);
+            triggerAutoSave();
+          };
+          roth.addEventListener('pointermove', onM);
+          roth.addEventListener('pointerup', onU);
+        });
+      }
+
+      requestAnimationFrame(() => {
+        clampToPageBounds(item, container);
+        wrapper.style.left = `${item.x}px`; wrapper.style.top = `${item.y}px`;
+        wrapper.style.width = `${item.width}px`; wrapper.style.height = `${item.height}px`;
+      });
+
+      return wrapper;
+    }
+
+    function insertMediaItem(type, payload = {}) {
+      if (!bookState || bookState.readOnly) return;
+      bookState.pages[activePageIndex].items.push({
+        id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        type,
+        src: payload.src || '',
+        text: payload.text || '',
+        color: payload.color || '#fef08a',
+        x: 45 + Math.floor(Math.random() * 35),
+        y: 65 + Math.floor(Math.random() * 35),
+        width: type === 'video' ? 220 : 165,
+        height: type === 'video' ? 180 : 165,
+        rotation: Math.floor(Math.random() * 10) - 5
+      });
+      renderSpread();
+      triggerAutoSave();
+    }
+
+    function applyBookVisualSettings() {
+      if (!bookState) return;
+      document.documentElement.style.setProperty('--current-font', bookState.fontFamily || "'Caveat', cursive");
+      document.documentElement.style.setProperty('--current-font-size', `${bookState.fontSize || 24}px`);
+      document.documentElement.style.setProperty('--current-ink', bookState.inkColor || '#1a2c4e');
+      $('fontSelector').value = bookState.fontFamily || "'Caveat', cursive";
+      $('fontSizeLabel').textContent = bookState.fontSize || 24;
+      $('customInkPicker').value = bookState.inkColor || '#1a2c4e';
+      $('inkLetterIndicator').style.borderColor = bookState.inkColor || '#1a2c4e';
+      $('coverTitleText').textContent = bookState.coverTitle || 'NOIR';
+      $('toggleLinesBtn').classList.toggle('active', Boolean(bookState.showLines));
+      fitAllVisiblePages();
+    }
+
+    // =========================================================================
+    // 12. EVENTOS DE ESTUCHE, CONFIGURACIÓN, REGISTRO INICIAL ADMIN Y CONTROLES
+    // =========================================================================
+    function closeEstucheDropdown() { $('estucheDropdown').classList.remove('open'); }
+    $('toggleEstucheBtn').onclick = e => {
+      e.stopPropagation();
+      $('estucheDropdown').classList.toggle('open');
+      lucide.createIcons();
+    };
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#estucheWrapper')) closeEstucheDropdown();
+    });
+
+    $('topLibraryBtn').onclick = showLibraryView;
+    $('libraryBtn').onclick = showLibraryView;
+    $('openLibraryFromEstucheBtn').onclick = showLibraryView;
+
+    $('estucheSharePinBtn').onclick = openShareBookModal;
+    $('dockSharePinBtn').onclick = openShareBookModal;
+    $('cancelShareBookBtn').onclick = () => $('shareBookModal').classList.remove('active');
+
+    $('estucheSettingsBtn').onclick = () => {
+      closeEstucheDropdown();
+      renderFaceList();
+      renderLogsUI();
+      $('settingsModal').classList.add('active');
+    };
+    $('closeSettingsBtn').onclick = () => {
+      saveAppSettingsToCloud();
+      $('settingsModal').classList.remove('active');
+    };
+
+    document.querySelectorAll('#settingsNav button').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#settingsNav button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('#settingsModal [data-panel]').forEach(p => p.classList.toggle('hidden', p.dataset.panel !== btn.dataset.section));
+      };
+    });
+
+    // Inputs de Apariencia / Tema (Claro / Oscuro / Automático)
+    $('themeSelect').onchange = e => {
+      appSettings.theme = e.target.value;
+      applyTheme(appSettings.theme);
+      saveAppSettingsToCloud();
+    };
+    $('accentColorInput').oninput = e => {
+      appSettings.accentColor = e.target.value;
+      document.documentElement.style.setProperty('--accent', appSettings.accentColor);
+    };
+    $('accentColorInput').onchange = saveAppSettingsToCloud;
+
+    // Inputs de Configuración de Intro
+    $('appNameInput').addEventListener('change', e => { appSettings.appName = e.target.value.trim() || 'NOIR'; saveAppSettingsToCloud(); });
+    $('introTextInput').addEventListener('change', e => { appSettings.introText = e.target.value; saveAppSettingsToCloud(); });
+    $('introLogoSizeInput').addEventListener('input', e => { appSettings.introLogoSize = Number(e.target.value); applyIntroSettingsUI(); });
+    $('introLogoSizeInput').addEventListener('change', saveAppSettingsToCloud);
+    $('introTextSizeInput').addEventListener('input', e => { appSettings.introTextSize = Number(e.target.value); applyIntroSettingsUI(); });
+    $('introTextSizeInput').addEventListener('change', saveAppSettingsToCloud);
+    $('introAppNameSizeInput').addEventListener('input', e => { appSettings.introAppNameSize = Number(e.target.value); applyIntroSettingsUI(); });
+    $('introAppNameSizeInput').addEventListener('change', saveAppSettingsToCloud);
+    $('introDurationInput').addEventListener('change', e => { appSettings.introDuration = Math.max(1, Number(e.target.value) || 5); saveAppSettingsToCloud(); });
+    $('appNameDurationInput').addEventListener('change', e => { appSettings.appNameDuration = Math.max(1, Number(e.target.value) || 2); saveAppSettingsToCloud(); });
+
+    ['introLogoLightInput', 'introLogoDarkInput'].forEach(id => {
+      $(id).onchange = async e => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const dataUrl = await compressImageToDataUrl(f, 520, 0.85);
+        appSettings[id === 'introLogoLightInput' ? 'introLogoLight' : 'introLogoDark'] = dataUrl;
+        await saveAppSettingsToCloud();
+        showToast('Logo de intro guardado');
+        e.target.value = '';
+      };
+    });
+
+    $('registerFaceBtn').onclick = async () => {
+      const name = $('faceNameInput').value.trim();
+      if (!name) { customAlert('Nombre requerido', 'Ingresa el nombre del administrador.'); return; }
+      const res = await openFaceScanOverlay('register', name);
+      if (res && res.ok) $('faceNameInput').value = '';
+    };
+
+    $('clearFacesBtn').onclick = async () => {
+      const ok = await customConfirm('Eliminar rostros', '¿Eliminar todos los rostros de administrador?', true);
+      if (ok) {
+        appSettings.faces = [];
+        await saveAppSettingsToCloud();
+        renderFaceList();
+      }
+    };
+
+    $('cameraToggle').onchange = e => {
+      appSettings.cameraEnabled = e.target.checked;
+      saveAppSettingsToCloud();
+    };
+
+    $('savePasswordBtn').onclick = async () => {
+      const val = $('backupPasswordInput').value;
+      const err = validateStrongPassword(val);
+      if (err) { customAlert('Contraseña no válida', err, 'fa-exclamation-triangle'); return; }
+      appSettings.backupPassword = hashPassword(val);
+      $('backupPasswordInput').value = '';
+      await saveAppSettingsToCloud();
+      showToast('Contraseña de respaldo guardada');
+    };
+
+    function renderLogsUI() {
+      const regBox = $('registeredAccessLog');
+      regBox.innerHTML = '';
+      const recs = (bookState && Array.isArray(bookState.recipients)) ? bookState.recipients.filter(r => r.passwordHash || r.faceDescriptor) : [];
+      if (!recs.length) {
+        regBox.innerHTML = '<div class="text-xs opacity-60">Sin consultores activados en este libro.</div>';
+      } else {
+        recs.forEach(r => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2.5 p-2 rounded-xl';
+          row.style.background = 'var(--bg-elev)';
+          row.innerHTML = `
+            ${r.faceThumb ? `<img src="${r.faceThumb}" class="w-8 h-8 rounded-full object-cover">` : '<div class="w-8 h-8 rounded-full bg-sky-500/15 text-sky-500 flex items-center justify-center text-xs"><i class="fas fa-user"></i></div>'}
+            <div class="flex-1 text-xs"><strong>${esc(r.name)}</strong><div class="text-[11px] opacity-65">${esc(r.email)}</div></div>
+            <span class="text-[11px] text-emerald-500 font-semibold">${r.faceDescriptor ? 'Rostro + Clave' : 'Clave'}</span>
+          `;
+          regBox.appendChild(row);
+        });
+      }
+
+      const intrBox = $('intruderLog');
+      intrBox.innerHTML = '';
+      if (!intruderLogs.length) {
+        intrBox.innerHTML = '<div class="text-xs opacity-60">Sin intentos denegados.</div>';
+      } else {
+        intruderLogs.forEach(it => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2.5 p-2 rounded-xl';
+          row.style.background = 'var(--bg-elev)';
+          row.innerHTML = `
+            ${it.image ? `<img src="${it.image}" class="w-8 h-8 rounded-full object-cover">` : '<div class="w-8 h-8 rounded-full bg-red-500/15 text-red-500 flex items-center justify-center text-xs"><i class="fas fa-user-secret"></i></div>'}
+            <div class="flex-1 text-xs"><div>${new Date(it.timestamp).toLocaleString('es-MX')}</div><div class="text-[11px] text-red-500">Acceso denegado</div></div>
+          `;
+          intrBox.appendChild(row);
+        });
+      }
+    }
+
+    $('clearIntrudersBtn').onclick = async () => {
+      intruderLogs = [];
+      localStorage.setItem('noir_intruders_v2', '[]');
+      renderLogsUI();
+      try { await supabaseClient.from('noir_intruder_logs').delete().neq('id', '00000000-0000-0000-0000-000000000000'); } catch (e) {}
+    };
+
+    function applyRoleUI() {
+      const isAdmin = userRole === 'admin';
+      const primaryAdmin = (appSettings.faces || []).find(f => f.isPrimary) || (appSettings.faces || [])[0];
+      $('rolePillText').textContent = isAdmin
+        ? (primaryAdmin ? `Admin: ${primaryAdmin.name}` : 'Administrador')
+        : `Consultor: ${authenticatedConsultantIdentity?.name || ''}`;
+      $('estucheSettingsBtn').classList.toggle('hidden', !isAdmin);
+      $('estucheSharePinBtn').classList.toggle('hidden', !isAdmin || !bookState);
+    }
+
+    $('estucheSwitchRoleBtn').onclick = logoutToRoleGate;
+
+    // Registro obligatorio de Administrador Principal la primera vez (Nombre + Contraseña respaldo + Rostro)
+    $('firstFaceCancelBtn').onclick = () => {
+      $('firstFaceModal').classList.remove('active');
+    };
+
+    $('firstFaceRegisterBtn').onclick = async () => {
+      const name = $('firstFaceName').value.trim();
+      const pwd1 = $('firstBackupPwd').value;
+      const pwd2 = $('firstBackupPwdConfirm').value;
+
+      if (!name) {
+        customAlert('Nombre requerido', 'Ingresa el nombre del Administrador Principal.');
+        return;
+      }
+      const pwdErr = validateStrongPassword(pwd1);
+      if (pwdErr) {
+        customAlert('Contraseña no válida', pwdErr, 'fa-exclamation-triangle');
+        return;
+      }
+      if (pwd1 !== pwd2) {
+        customAlert('No coinciden', 'La confirmación de contraseña no coincide.');
+        return;
+      }
+
+      $('firstFaceModal').classList.remove('active');
+      const res = await openFaceScanOverlay('register', name);
+      if (res && res.ok) {
+        appSettings.backupPassword = hashPassword(pwd1);
+        await saveAppSettingsToCloud();
+        showToast(`Administrador Principal "${name}" registrado`);
+        completeLoginAsAdmin();
+      } else {
+        $('firstFaceModal').classList.add('active');
+      }
+    };
+
+    $('passwordVerifyBtn').onclick = () => {
+      const val = $('backupPasswordCheck').value;
+      if (verifyPassword(val, appSettings.backupPassword)) {
+        $('backupPasswordCheck').value = '';
+        $('passwordModal').classList.remove('active');
+        completeLoginAsAdmin();
+      } else {
+        recordIntruder(null, 'password');
+        customAlert('Contraseña incorrecta', 'La contraseña de respaldo no es válida.', 'fa-times-circle');
+      }
+    };
+    $('passwordCancelBtn').onclick = () => $('passwordModal').classList.remove('active');
+
+    // Controles del estuche inferior
+    $('toggleDockVisibilityBtn').onclick = () => {
+      const hidden = $('floatingDock').classList.toggle('collapsed');
+      $('toggleDockText').textContent = hidden ? 'Mostrar barra inferior' : 'Ocultar barra inferior';
+      closeEstucheDropdown();
+    };
+
+    $('fontSelector').onchange = e => {
+      if (!bookState) return;
+      bookState.fontFamily = e.target.value;
+      applyBookVisualSettings();
+      triggerAutoSave();
+    };
+
+    $('fontDecBtn').onclick = () => {
+      if (!bookState) return;
+      bookState.fontSize = Math.max(12, (bookState.fontSize || 24) - 2);
+      applyBookVisualSettings();
+      triggerAutoSave();
+    };
+    $('fontIncBtn').onclick = () => {
+      if (!bookState) return;
+      bookState.fontSize = Math.min(44, (bookState.fontSize || 24) + 2);
+      applyBookVisualSettings();
+      triggerAutoSave();
+    };
+
+    document.querySelectorAll('.align-btn').forEach(btn => {
+      btn.onclick = () => {
+        if (!bookState || bookState.readOnly) return;
+        const al = btn.dataset.align;
+        bookState.pages[activePageIndex].align = al;
+        syncToolbarWithActivePage();
+        const ed = $('pagesStage').querySelector(`.book-page[data-page-index="${activePageIndex}"] .handwriting-editor`);
+        if (ed) ed.style.textAlign = al;
+        triggerAutoSave();
+      };
+    });
+
+    $('columnsToggleBtn').onclick = () => {
+      if (!bookState || bookState.readOnly) return;
+      const cur = bookState.pages[activePageIndex].columns || 1;
+      const next = cur >= 3 ? 1 : cur + 1;
+      bookState.pages[activePageIndex].columns = next;
+      syncToolbarWithActivePage();
+      const ed = $('pagesStage').querySelector(`.book-page[data-page-index="${activePageIndex}"] .handwriting-editor`);
+      if (ed) { applyEditorColumnsStyle(ed, next); fitPageText(ed); }
+      triggerAutoSave();
+    };
+
+    $('customInkPicker').oninput = e => {
+      if (!bookState) return;
+      bookState.inkColor = e.target.value;
+      applyBookVisualSettings();
+      eraserMode = false;
+      $('eraserBtn').classList.remove('active');
+      triggerAutoSave();
+    };
+
+    $('drawToggleBtn').onclick = () => {
+      drawMode = !drawMode;
+      $('drawToggleBtn').classList.toggle('active', drawMode);
+      $('drawToolsGroup').classList.toggle('hidden', !drawMode);
+      $('drawToolsGroup').classList.toggle('flex', drawMode);
+      document.querySelectorAll('.drawing-canvas').forEach(c => c.classList.toggle('active-draw', drawMode));
+    };
+
+    $('brushSize').oninput = e => { brushThickness = parseInt(e.target.value, 10); };
+    $('eraserBtn').onclick = e => { eraserMode = !eraserMode; e.currentTarget.classList.toggle('active', eraserMode); };
+    $('clearDrawBtn').onclick = () => {
+      if (!bookState || bookState.readOnly) return;
+      bookState.pages[activePageIndex].drawingDataUrl = null;
+      renderSpread();
+      triggerAutoSave();
+    };
+
+    $('addPostitBtn').onclick = () => insertMediaItem('postit', { color: $('postitColorPicker').value });
+
+    $('addStickerBtn').onclick = () => $('stickerInput').click();
+    $('stickerInput').onchange = async e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      $('stickerInput').value = '';
+      showToast('Subiendo imagen…');
+      try {
+        const url = await uploadFileToStorage(`${bookState.id}/stickers/${Date.now()}_${f.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`, f);
+        insertMediaItem('sticker', { src: url });
+      } catch (err) {
+        const r = new FileReader();
+        r.onload = () => insertMediaItem('sticker', { src: r.result });
+        r.readAsDataURL(f);
+      }
+    };
+
+    $('addVideoBtn').onclick = () => $('videoInput').click();
+    $('videoInput').onchange = async e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      $('videoInput').value = '';
+      showToast('Subiendo video…');
+      try {
+        const url = await uploadFileToStorage(`${bookState.id}/videos/${Date.now()}_${f.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`, f);
+        insertMediaItem('video', { src: url });
+      } catch (err) {
+        const r = new FileReader();
+        r.onload = () => insertMediaItem('video', { src: r.result });
+        r.readAsDataURL(f);
+      }
+    };
+
+    $('addSheetBtn').onclick = () => {
+      if (!bookState || bookState.readOnly) return;
+      bookState.sheetsCount += 1;
+      const ins = isMobile ? activePageIndex + 1 : (bookState.currentSpread + 1) * 2;
+      bookState.pages.splice(ins, 0, createEmptyPage(), createEmptyPage());
+      renderSpread();
+      triggerAutoSave();
+      showToast(`Hoja agregada (${bookState.sheetsCount} hojas)`);
+    };
+
+    $('toggleLinesBtn').onclick = () => {
+      if (!bookState) return;
+      bookState.showLines = !bookState.showLines;
+      $('toggleLinesBtn').classList.toggle('active', bookState.showLines);
+      document.querySelectorAll('.handwriting-editor').forEach(ed => ed.classList.toggle('paper-ruled', bookState.showLines));
+      triggerAutoSave();
+    };
+
+    $('closeBookBtn').onclick = () => setBookClosed(true);
+    $('coverTitleText').addEventListener('pointerdown', e => e.stopPropagation());
+    $('coverTitleText').addEventListener('input', () => {
+      if (!bookState || bookState.readOnly) return;
+      bookState.coverTitle = $('coverTitleText').textContent.trim() || 'NOIR';
+      triggerAutoSave();
+    });
+    $('closedCoverView').onclick = e => {
+      if (e.target === $('coverTitleText')) return;
+      setBookClosed(false);
+    };
+
+    window.addEventListener('resize', () => {
+      const nowMob = window.innerWidth < 768;
+      if (nowMob !== isMobile) {
+        if (bookState) bookState.currentSpread = nowMob ? bookState.currentSpread * 2 : Math.floor(bookState.currentSpread / 2);
+        isMobile = nowMob;
+        if (isAuthenticated && !$('libraryView').classList.contains('hidden')) renderLibraryShelves();
+        if (bookState && !$('bookWrapper').classList.contains('hidden')) renderSpread();
+      } else if (bookState && !$('bookWrapper').classList.contains('hidden')) {
+        requestAnimationFrame(() => fitAllVisiblePages());
+      }
+    });
+
+    // =========================================================================
+    // 13. ARRANQUE DE LA APLICACIÓN (INTRO -> SELECTOR DE PERFIL ÚNICO -> BIBLIOTECA)
+    // =========================================================================
+    window.addEventListener('load', async () => {
+      lucide.createIcons();
+      applyTheme(appSettings.theme);
+      buildProfileCarousel();
+      setCloudStatus('syncing', 'Conectando...');
+
+      await loadAppSettingsFromCloud();
+      playIntroSequence();
+
+      try {
+        const cloudBooks = await fetchAllBooksFromCloud();
+        if (cloudBooks.length > 0) {
+          libraryBooks = cloudBooks;
+          for (const b of libraryBooks) await saveBookLocal(b);
+          setCloudStatus('ok', 'Sincronizado en tiempo real');
+        } else {
+          const localBooks = await loadAllBooksLocal();
+          if (localBooks.length > 0) {
+            libraryBooks = localBooks;
+          } else {
+            const firstBook = createDefaultBook('libro_noir_principal', 'NOIR', '#18181b');
+            libraryBooks = [firstBook];
+            await saveBookLocal(firstBook);
+          }
+          bookState = libraryBooks[0];
+          await saveBookImmediate(true);
+          bookState = null;
+        }
+      } catch (err) {
+        const localBooks = await loadAllBooksLocal();
+        libraryBooks = localBooks.length > 0 ? localBooks : [createDefaultBook('libro_noir_principal', 'NOIR', '#18181b')];
+        setCloudStatus('error', 'Sin conexión');
+      }
+
+      setupRealtimeAndAutoPull();
+
+      // Nadie entra sin registrarse/autenticarse primero: se muestra el selector de un perfil a la vez
+      isAuthenticated = false;
+      $('roleGateOverlay').classList.remove('hidden');
+    });
+  </script>
+</body>
+</html>
