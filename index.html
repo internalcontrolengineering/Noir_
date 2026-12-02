@@ -12,6 +12,12 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/bcryptjs/2.4.3/bcrypt.min.js"></script>
 
+  <!-- Importación de documentos: PDF, Word, Excel, ZIP/PPTX -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
   <!-- Google Fonts & FontAwesome / Lucide -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -509,7 +515,12 @@
     .pages-stage { position: relative; flex: 1; height: 100%; display: flex; transform-style: preserve-3d; perspective: 2400px; overflow: hidden; }
     .book-page { position: relative; flex: 1; min-width: 0; height: 100%; background-color: var(--paper-cream); overflow: hidden; display: flex; flex-direction: column; transition: box-shadow 0.3s ease; }
     .paper-texture { position: absolute; inset: 0; pointer-events: none; opacity: 0.35; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='paperNoise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paperNoise)' opacity='0.35'/%3E%3C/svg%3E"); }
-    .paper-ruled { background-image: linear-gradient(to bottom, transparent 31px, rgba(112, 138, 168, 0.22) 32px); background-size: 100% 32px; background-position: 0 46px; }
+    .paper-ruled {
+      --ruled-step: 32px;
+      background-image: linear-gradient(to bottom, transparent calc(var(--ruled-step) - 1px), rgba(112, 138, 168, 0.22) var(--ruled-step));
+      background-size: 100% var(--ruled-step);
+      background-position: 0 46px;
+    }
 
     .page-left { border-radius: 4px 0 0 4px; background-image: linear-gradient(to right, rgba(0, 0, 0, 0.04) 0%, rgba(255, 255, 255, 0.25) 12%, rgba(255, 255, 255, 0) 78%, rgba(45, 32, 18, 0.08) 92%, rgba(25, 16, 8, 0.28) 100%); box-shadow: inset -1px 0 3px rgba(0,0,0,0.18); }
     .page-right { border-radius: 0 6px 6px 0; background-image: linear-gradient(to left, rgba(0, 0, 0, 0.05) 0%, rgba(255, 255, 255, 0.25) 12%, rgba(255, 255, 255, 0) 78%, rgba(45, 32, 18, 0.07) 92%, rgba(25, 16, 8, 0.24) 100%); box-shadow: inset 1px 0 3px rgba(0,0,0,0.15); }
@@ -538,7 +549,7 @@
       white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word;
       overflow-x: hidden; overflow-y: hidden; user-select: text; caret-color: #8b1e24;
       text-shadow: 0 0.4px 0.6px rgba(0, 0, 0, 0.16);
-      column-count: auto; column-gap: 24px; column-rule: 1px dashed rgba(112, 138, 168, 0.35);
+      column-count: auto; column-fill: auto; column-gap: 24px; column-rule: 1px dashed rgba(112, 138, 168, 0.35);
     }
     .handwriting-editor ul {
       list-style-type: disc;
@@ -553,6 +564,9 @@
     .handwriting-editor li {
       margin: 0.1em 0;
     }
+    .handwriting-editor li::marker {
+      color: var(--marker-color, currentColor);
+    }
     .handwriting-editor blockquote {
       margin: 0.2em 0 0.2em 1.5em;
       padding-left: 0.6em;
@@ -562,6 +576,11 @@
       outline: 2px solid rgba(0, 113, 227, 0.55);
       background-color: rgba(0, 113, 227, 0.14);
       border-radius: 3px;
+    }
+    .handwriting-editor.book-wide-selected,
+    .handwriting-editor.book-wide-selected * {
+      background-color: rgba(0, 113, 227, 0.18) !important;
+      border-radius: 2px;
     }
 
     .drawing-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 15; pointer-events: none; touch-action: none; }
@@ -580,19 +599,35 @@
       box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
     }
 
-    .items-layer { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
-    .sticker-item { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; transform-origin: center center; transition: filter 0.2s ease; }
+    .items-layer { position: absolute; inset: 0; z-index: 20; pointer-events: none; overflow: visible; }
+    .sticker-item { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; transform-origin: center center; transition: filter 0.2s ease; will-change: left, top, width, height, transform; }
     .sticker-item:active { cursor: grabbing; }
+    .sticker-item.is-dragging { z-index: 40; transition: none; cursor: grabbing; }
 
     .sticker-body { position: relative; display: block; width: 100%; height: 100%; padding: 6px; background: linear-gradient(155deg, #ffffff 0%, #f5f5f4 100%); border-radius: 14px; box-shadow: 0 0 0 4px #ffffff, 0 12px 22px -4px rgba(25, 18, 10, 0.42), 0 4px 8px rgba(0, 0, 0, 0.22); overflow: visible; }
     .sticker-body::before { content: ""; position: absolute; bottom: 4px; right: 8px; width: 68%; height: 18px; background: rgba(15, 10, 5, 0.48); filter: blur(7px); transform: rotate(4.5deg) skewX(8deg); z-index: -1; pointer-events: none; }
     .sticker-body::after { content: ""; position: absolute; inset: 0; background: linear-gradient(125deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.08) 38%, rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, 0.22) 100%); pointer-events: none; border-radius: 12px; }
     .sticker-body img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 9px; pointer-events: none; }
 
-    .postit-note { position: relative; width: 100%; height: 100%; padding: 16px 14px 18px 14px; border-radius: 2px 2px 14px 2px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.16), inset 0 18px 22px -12px rgba(0, 0, 0, 0.08); display: flex; flex-direction: column; transform-style: preserve-3d; }
-    .postit-note::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 20px; background: rgba(0, 0, 0, 0.05); pointer-events: none; }
+    .postit-note { position: relative; width: 100%; height: 100%; padding: 28px 12px 14px 12px; border-radius: 2px 2px 14px 2px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.16), inset 0 18px 22px -12px rgba(0, 0, 0, 0.08); display: flex; flex-direction: column; transform-style: preserve-3d; box-sizing: border-box; }
     .postit-note::after { content: ""; position: absolute; bottom: 6px; right: 6px; width: 78%; height: 22px; background: rgba(20, 14, 6, 0.45); filter: blur(7px); transform: rotate(5deg) skewX(10deg); z-index: -1; pointer-events: none; }
-    .postit-textarea { flex: 1; width: 100%; height: 100%; background: transparent; border: none; outline: none; resize: none; font-family: 'Caveat', cursive; font-size: 20px; line-height: 1.25; color: #1f2937; user-select: text; cursor: text; }
+    .postit-drag-handle {
+      position: absolute; top: 0; left: 0; right: 0; height: 26px;
+      display: flex; align-items: center; justify-content: center; gap: 3px;
+      cursor: grab; touch-action: none; z-index: 2;
+      background: linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.03) 100%);
+      border-radius: 2px 2px 0 0;
+    }
+    .postit-drag-handle:active { cursor: grabbing; }
+    .postit-drag-handle::before,
+    .postit-drag-handle::after {
+      content: ""; width: 18px; height: 2px; border-radius: 2px;
+      background: rgba(0, 0, 0, 0.28);
+    }
+    .postit-drag-handle span {
+      width: 18px; height: 2px; border-radius: 2px; background: rgba(0, 0, 0, 0.28); display: block;
+    }
+    .postit-textarea { flex: 1; width: 100%; min-height: 0; background: transparent; border: none; outline: none; resize: none; font-family: 'Caveat', cursive; font-size: 20px; line-height: 1.25; color: #1f2937; user-select: text; cursor: text; }
 
     .video-polaroid { position: relative; background: #fdfbf7; padding: 10px 10px 28px 10px; border-radius: 4px; box-shadow: 0 12px 26px rgba(20, 14, 8, 0.38), 0 2px 6px rgba(0, 0, 0, 0.22); border: 1px solid rgba(0,0,0,0.08); }
     .washi-tape { position: absolute; width: 54px; height: 18px; background: rgba(212, 212, 216, 0.75); backdrop-filter: blur(1px); box-shadow: 0 1px 3px rgba(0,0,0,0.18); z-index: 5; pointer-events: none; }
@@ -899,7 +934,7 @@
             </div>
           </div>
 
-          <form id="createBookForm" class="flex flex-wrap items-center gap-2">
+          <div id="createBookForm" class="flex flex-wrap items-center gap-2">
             <button
               type="button"
               id="libraryMultiAccessBtn"
@@ -909,29 +944,31 @@
               <span>Accesos por libro</span>
             </button>
 
-            <input
-              type="text"
-              id="newBookTitleInput"
-              placeholder="Nombre del nuevo libro..."
-              required
-              maxlength="42"
-              class="bg-zinc-900 text-zinc-100 text-xs px-3 py-2 rounded-lg border border-zinc-600/60 outline-none focus:border-zinc-300 w-44 sm:w-52"
-            />
-            <input
-              type="color"
-              id="newBookColorInput"
-              value="#18181b"
-              title="Color del lomo y cubierta"
-              class="w-8 h-8 rounded-lg border border-zinc-600/60 bg-zinc-900 cursor-pointer p-0.5"
-            />
             <button
-              type="submit"
+              type="button"
+              id="libraryImportDocBtn"
+              class="bg-violet-600 hover:bg-violet-500 text-white font-semibold text-xs px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer"
+              title="Importar PDF, Word, Excel, PowerPoint o texto a un libro"
+            >
+              <i class="fas fa-file-import"></i>
+              <span>Importar documento</span>
+            </button>
+            <input
+              type="file"
+              id="libraryDocFileInput"
+              class="hidden"
+              accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.md,.rtf,.odt,.html,.htm,.xml,.json,.log,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.*,text/plain,text/csv,text/markdown"
+            />
+
+            <button
+              type="button"
+              id="openCreateBookModalBtn"
               class="bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer"
             >
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>
               <span>Agregar libro</span>
             </button>
-          </form>
+          </div>
         </div>
 
         <div class="library-shelves-scroll" id="libraryShelvesContainer"></div>
@@ -1006,6 +1043,11 @@
         <span id="fontSizeLabel" class="text-zinc-200 text-[11px] font-mono w-7 text-center">24</span>
         <button tabindex="-1" id="fontIncBtn" title="Aumentar tamaño de fuente" class="text-zinc-300 hover:text-white px-1 text-xs font-bold">A+</button>
       </div>
+
+      <button tabindex="-1" type="button" class="dock-btn" id="selectAllTextBtn" title="Seleccionar todo el texto del libro (fuente, tamaño, color; se redistribuye entre páginas)">
+        <i data-lucide="text-select" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">Todo</span>
+      </button>
 
       <!-- Formato de texto seleccionado: Negrita, Cursiva, Subrayado, Tachado -->
       <div class="flex items-center gap-0.5 bg-zinc-900/90 border border-zinc-500/40 rounded-full p-0.5">
@@ -1240,6 +1282,71 @@
   </div>
 
   <!-- =====================================================================
+       MODAL CREAR LIBRO NUEVO
+       ===================================================================== -->
+  <div class="modal-overlay" id="createBookModal">
+    <div class="modal-content" style="max-width: 420px;">
+      <h2><i class="fas fa-book"></i> Nuevo libro</h2>
+      <p class="!mb-3 text-xs opacity-80">Elige el nombre y el color del lomo. Al aceptar se agregará a la biblioteca.</p>
+      <div class="form-field">
+        <label for="modalBookTitleInput">Nombre del libro</label>
+        <input type="text" id="modalBookTitleInput" placeholder="Ej. Diario de ideas" maxlength="42" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="modalBookColorInput">Color del lomo y cubierta</label>
+        <div class="flex items-center gap-3">
+          <input type="color" id="modalBookColorInput" value="#18181b" class="w-12 h-10 rounded-lg border cursor-pointer p-0.5" style="border-color:var(--line-2); background:var(--bg-sunk);">
+          <span id="modalBookColorHex" class="text-xs font-mono opacity-70">#18181b</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="cancelCreateBookBtn">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="confirmCreateBookBtn"><i class="fas fa-check"></i> Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL IMPORTAR DOCUMENTO A LIBRO
+       ===================================================================== -->
+  <div class="modal-overlay" id="importDocModal">
+    <div class="modal-content" style="max-width: 520px;">
+      <h2><i class="fas fa-file-import"></i> Importar documento</h2>
+      <p class="!mb-3 text-xs opacity-80">Arrastra un archivo o selecciónalo. Se extraerá el texto, se estructurará y se creará un libro nuevo en la biblioteca.</p>
+
+      <div id="importDropZone" class="rounded-2xl border-2 border-dashed p-6 text-center transition-colors cursor-pointer mb-3" style="border-color:var(--line-2); background:var(--bg-sunk);">
+        <i class="fas fa-cloud-upload-alt text-2xl opacity-50 mb-2 block"></i>
+        <div class="text-sm font-semibold mb-1">Suelta el documento aquí</div>
+        <div class="text-[11px] opacity-65 mb-3">PDF, Word, PowerPoint, Excel, TXT, Markdown y más</div>
+        <button type="button" class="btn btn-secondary btn-sm" id="importPickFileBtn"><i class="fas fa-folder-open"></i> Elegir archivo</button>
+      </div>
+
+      <div id="importFileInfo" class="hidden p-3 rounded-xl border mb-3 text-xs" style="background:var(--bg-sunk); border-color:var(--line);">
+        <div class="flex items-center gap-2">
+          <i class="fas fa-file-alt text-violet-500"></i>
+          <span id="importFileName" class="font-semibold truncate flex-1"></span>
+          <button type="button" class="icon-btn !w-7 !h-7" id="importClearFileBtn" title="Quitar"><i class="fas fa-times text-xs"></i></button>
+        </div>
+        <div id="importStatusText" class="mt-2 opacity-70">Listo para importar</div>
+      </div>
+
+      <div class="form-field">
+        <label for="importBookTitleInput">Título del libro (opcional)</label>
+        <input type="text" id="importBookTitleInput" placeholder="Se usará el nombre del archivo si lo dejas vacío" maxlength="42">
+      </div>
+      <div class="form-field">
+        <label for="importBookColorInput">Color del lomo</label>
+        <input type="color" id="importBookColorInput" value="#4c1d95" class="w-12 h-10 rounded-lg border cursor-pointer p-0.5" style="border-color:var(--line-2); background:var(--bg-sunk);">
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="cancelImportDocBtn">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="confirmImportDocBtn" disabled><i class="fas fa-magic"></i> Crear libro</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
        MODAL DE ACCESOS POR LIBRO (TIEMPO Y MODO INDIVIDUAL POR CADA LIBRO,
        REGISTRO EDITABLE DE ACCESOS CONCEDIDOS, PIN TRAS GUARDAR Y AVISAR CAMBIOS)
        ===================================================================== -->
@@ -1418,6 +1525,7 @@
     let eraserMode = false;
     let brushThickness = 3;
     let activePageIndex = 0;
+    let isDraggingMediaItem = false;
 
     let isSyncingToCloud = false;
     let pendingLocalChanges = false;
@@ -1608,7 +1716,48 @@
       }
     }
 
-    function completeLoginAsAdmin() {
+    const NOIR_SESSION_KEY = 'noir_active_session_v1';
+
+    function persistActiveSession(extra = {}) {
+      if (!isAuthenticated || !userRole) return;
+      try {
+        const prev = JSON.parse(localStorage.getItem(NOIR_SESSION_KEY) || '{}');
+        const next = {
+          ...prev,
+          isAuthenticated: true,
+          userRole,
+          consultantIdentity: authenticatedConsultantIdentity || null,
+          view: (bookState && !$('bookWrapper').classList.contains('hidden')) ? 'book' : 'library',
+          bookId: bookState ? bookState.id : null,
+          currentSpread: bookState ? Number(bookState.currentSpread || 0) : 0,
+          activePageIndex: Number(activePageIndex || 0),
+          isClosed: bookState ? Boolean(bookState.isClosed) : false,
+          savedAt: Date.now(),
+          ...extra
+        };
+        localStorage.setItem(NOIR_SESSION_KEY, JSON.stringify(next));
+      } catch (e) {}
+    }
+
+    function getPersistedSession() {
+      try {
+        const raw = localStorage.getItem(NOIR_SESSION_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.isAuthenticated && (parsed.userRole === 'admin' || parsed.userRole === 'consultant')) {
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function clearPersistedSession() {
+      try {
+        localStorage.removeItem(NOIR_SESSION_KEY);
+      } catch (e) {}
+    }
+
+    function completeLoginAsAdmin(skipDefaultView = false) {
       isAuthenticated = true;
       userRole = 'admin';
       authenticatedConsultantIdentity = null;
@@ -1616,10 +1765,13 @@
       $('topBarLeft').classList.remove('hidden');
       $('estucheWrapper').classList.remove('hidden');
       applyRoleUI();
-      showLibraryView();
+      if (!skipDefaultView) {
+        showLibraryView();
+        persistActiveSession({ view: 'library', bookId: null });
+      }
     }
 
-    function completeLoginAsConsultant(identity) {
+    function completeLoginAsConsultant(identity, skipDefaultView = false) {
       isAuthenticated = true;
       userRole = 'consultant';
       authenticatedConsultantIdentity = identity;
@@ -1627,11 +1779,15 @@
       $('topBarLeft').classList.remove('hidden');
       $('estucheWrapper').classList.remove('hidden');
       applyRoleUI();
-      showLibraryView();
+      if (!skipDefaultView) {
+        showLibraryView();
+        persistActiveSession({ view: 'library', bookId: null });
+      }
       startConsultantRealtimeEnforcement();
     }
 
     function logoutToRoleGate(reasonAlert = null) {
+      clearPersistedSession();
       isAuthenticated = false;
       userRole = null;
       authenticatedConsultantIdentity = null;
@@ -1754,6 +1910,14 @@
         e.preventDefault();
         e.stopPropagation();
         $('confirmShareBookBtn').click();
+      } else if (id === 'createBookModal') {
+        e.preventDefault();
+        e.stopPropagation();
+        $('confirmCreateBookBtn').click();
+      } else if (id === 'importDocModal') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!$('confirmImportDocBtn').disabled) $('confirmImportDocBtn').click();
       } else if (id === 'settingsModal') {
         if (document.activeElement && document.activeElement.id === 'faceNameInput') {
           e.preventDefault();
@@ -4049,7 +4213,7 @@
       }
 
       if (!bookState || incoming.id !== bookState.id) return;
-      if (pendingLocalChanges || isSyncingToCloud || (Date.now() - lastLocalSaveTimestamp < 600)) return;
+      if (isDraggingMediaItem || pendingLocalChanges || isSyncingToCloud || (Date.now() - lastLocalSaveTimestamp < 600)) return;
 
       const samePages = JSON.stringify(incoming.pages) === JSON.stringify(bookState.pages);
       const sameMeta = incoming.coverTitle === bookState.coverTitle &&
@@ -4124,7 +4288,7 @@
 
       if (autoSyncPollTimer) clearInterval(autoSyncPollTimer);
       autoSyncPollTimer = setInterval(async () => {
-        if (pendingLocalChanges || isSyncingToCloud || (Date.now() - lastLocalSaveTimestamp < 700)) return;
+        if (isDraggingMediaItem || pendingLocalChanges || isSyncingToCloud || (Date.now() - lastLocalSaveTimestamp < 700)) return;
         try {
           const remoteBooks = await fetchAllBooksFromCloud();
           const remoteIds = new Set(remoteBooks.map(b => b.id));
@@ -4261,9 +4425,11 @@
       $('libraryView').classList.remove('hidden');
       renderLibraryShelves();
       lucide.createIcons();
+      persistActiveSession({ view: 'library', bookId: null, currentSpread: 0, isClosed: false });
     }
 
     function openBookInStage(book, readOnly = false) {
+      if (!book) return;
       bookState = {
         ...createDefaultBook(book.id, book.coverTitle, book.spineColor),
         ...book,
@@ -4271,7 +4437,6 @@
         readOnly
       };
       ensurePagesArray();
-      applyBookVisualSettings();
 
       $('libraryView').classList.add('hidden');
       $('bookWrapper').classList.remove('hidden', 'is-closed');
@@ -4287,8 +4452,23 @@
         $('estucheSharePinBtn').classList.add('hidden');
       }
 
-      renderSpread();
-      lucide.createIcons();
+      try { applyBookVisualSettings(); } catch (e) { console.error(e); }
+      try {
+        if (Array.isArray(undoStack)) undoStack.length = 0;
+        if (Array.isArray(redoStack)) redoStack.length = 0;
+        lastUndoPushAt = 0;
+      } catch (e) {}
+      try { renderSpread(); } catch (e) { console.error(e); }
+      try { if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons(); } catch (e) {}
+      try {
+        persistActiveSession({
+          view: 'book',
+          bookId: book.id,
+          currentSpread: Number(bookState.currentSpread || 0),
+          activePageIndex: Number(activePageIndex || 0),
+          isClosed: false
+        });
+      } catch (e) {}
     }
 
     function getVisibleBooksForCurrentUser() {
@@ -4518,7 +4698,7 @@
             }
 
             card.onclick = () => {
-              if (wasDraggedRecently) return;
+              wasDraggedRecently = false;
               if (isAdmin) {
                 openBookInStage(book, false);
               } else {
@@ -4545,13 +4725,10 @@
       }
     }
 
-    $('createBookForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      if (userRole !== 'admin') return;
-      const inputEl = $('newBookTitleInput');
-      const colorEl = $('newBookColorInput');
-      const title = inputEl.value.trim();
-      if (!title) return;
+    async function createAndOpenNewBook(title, spineColor) {
+      if (userRole !== 'admin') return null;
+      const cleanTitle = (title || '').trim();
+      if (!cleanTitle) return null;
 
       const cols = computeShelfColumns();
       ensureBookShelfPositions(cols);
@@ -4564,20 +4741,503 @@
 
       const newId = 'book_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
       const newBook = {
-        ...createDefaultBook(newId, title, colorEl.value || '#18181b'),
+        ...createDefaultBook(newId, cleanTitle, spineColor || '#18181b'),
         shelfLevel: freeLvl,
         shelfCol: freeCol
       };
       libraryBooks.push(newBook);
       saveShelfPositionsMap();
-      inputEl.value = '';
       renderLibraryShelves();
       saveAppSettingsToCloud();
 
       bookState = newBook;
       await saveBookImmediate(true);
       openBookInStage(newBook, false);
-      showToast(`Libro "${title}" creado`);
+      showToast(`Libro "${cleanTitle}" creado`);
+      return newBook;
+    }
+
+    function openCreateBookModal() {
+      if (userRole !== 'admin') return;
+      $('modalBookTitleInput').value = '';
+      $('modalBookColorInput').value = '#18181b';
+      $('modalBookColorHex').textContent = '#18181b';
+      $('createBookModal').classList.add('active');
+      setTimeout(() => $('modalBookTitleInput').focus(), 60);
+    }
+
+    function closeCreateBookModal() {
+      $('createBookModal').classList.remove('active');
+    }
+
+    $('openCreateBookModalBtn')?.addEventListener('click', openCreateBookModal);
+    $('cancelCreateBookBtn')?.addEventListener('click', closeCreateBookModal);
+    $('modalBookColorInput')?.addEventListener('input', e => {
+      $('modalBookColorHex').textContent = e.target.value;
+    });
+    $('confirmCreateBookBtn')?.addEventListener('click', async () => {
+      const title = $('modalBookTitleInput').value.trim();
+      if (!title) {
+        customAlert('Nombre requerido', 'Escribe el nombre del libro antes de aceptar.', 'fa-book');
+        $('modalBookTitleInput').focus();
+        return;
+      }
+      const color = $('modalBookColorInput').value || '#18181b';
+      closeCreateBookModal();
+      await createAndOpenNewBook(title, color);
+    });
+    $('modalBookTitleInput')?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        $('confirmCreateBookBtn').click();
+      }
+    });
+
+    // =========================================================================
+    // IMPORTACIÓN DE DOCUMENTOS → LIBRO ESTRUCTURADO
+    // =========================================================================
+    let pendingImportFile = null;
+
+    function openImportDocModal() {
+      if (userRole !== 'admin') return;
+      pendingImportFile = null;
+      $('importFileInfo').classList.add('hidden');
+      $('importFileName').textContent = '';
+      $('importStatusText').textContent = 'Listo para importar';
+      $('importBookTitleInput').value = '';
+      $('importBookColorInput').value = '#4c1d95';
+      $('confirmImportDocBtn').disabled = true;
+      $('importDocModal').classList.add('active');
+    }
+
+    function closeImportDocModal() {
+      $('importDocModal').classList.remove('active');
+      pendingImportFile = null;
+      if ($('libraryDocFileInput')) $('libraryDocFileInput').value = '';
+    }
+
+    function setImportFile(file) {
+      if (!file) return;
+      pendingImportFile = file;
+      $('importFileName').textContent = file.name;
+      $('importStatusText').textContent = `Archivo listo · ${(file.size / 1024).toFixed(1)} KB`;
+      $('importFileInfo').classList.remove('hidden');
+      $('confirmImportDocBtn').disabled = false;
+      if (!$('importBookTitleInput').value.trim()) {
+        $('importBookTitleInput').value = file.name.replace(/\.[^.]+$/, '').slice(0, 42);
+      }
+    }
+
+    $('libraryImportDocBtn')?.addEventListener('click', openImportDocModal);
+    $('cancelImportDocBtn')?.addEventListener('click', closeImportDocModal);
+    $('importPickFileBtn')?.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      $('libraryDocFileInput').click();
+    });
+    $('importDropZone')?.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      $('libraryDocFileInput').click();
+    });
+    $('libraryDocFileInput')?.addEventListener('change', e => {
+      const f = e.target.files?.[0];
+      if (f) setImportFile(f);
+    });
+    $('importClearFileBtn')?.addEventListener('click', () => {
+      pendingImportFile = null;
+      $('libraryDocFileInput').value = '';
+      $('importFileInfo').classList.add('hidden');
+      $('confirmImportDocBtn').disabled = true;
+    });
+
+    ['dragenter', 'dragover'].forEach(evName => {
+      $('importDropZone')?.addEventListener(evName, e => {
+        e.preventDefault();
+        e.stopPropagation();
+        e.currentTarget.style.borderColor = 'var(--accent)';
+        e.currentTarget.style.background = 'var(--accent-soft)';
+      });
+    });
+    ['dragleave', 'drop'].forEach(evName => {
+      $('importDropZone')?.addEventListener(evName, e => {
+        e.preventDefault();
+        e.stopPropagation();
+        e.currentTarget.style.borderColor = 'var(--line-2)';
+        e.currentTarget.style.background = 'var(--bg-sunk)';
+      });
+    });
+    $('importDropZone')?.addEventListener('drop', e => {
+      const f = e.dataTransfer?.files?.[0];
+      if (f) setImportFile(f);
+    });
+
+    function escapeHtmlText(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function structurePlainTextToHtml(raw) {
+      const text = String(raw || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+      if (!text) return '<p></p>';
+
+      const lines = text.split('\n');
+      const blocks = [];
+      let paraBuf = [];
+      let listBuf = [];
+      let listType = null;
+
+      const flushPara = () => {
+        if (!paraBuf.length) return;
+        const body = paraBuf.join(' ').replace(/\s+/g, ' ').trim();
+        if (body) blocks.push({ type: 'p', text: body });
+        paraBuf = [];
+      };
+      const flushList = () => {
+        if (!listBuf.length) return;
+        blocks.push({ type: listType || 'ul', items: listBuf.slice() });
+        listBuf = [];
+        listType = null;
+      };
+
+      for (let line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          flushList();
+          flushPara();
+          continue;
+        }
+
+        // Encabezados Markdown / estilo documento
+        const hMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
+        if (hMatch) {
+          flushList();
+          flushPara();
+          blocks.push({ type: 'h' + hMatch[1].length, text: hMatch[2].trim() });
+          continue;
+        }
+        if (/^[A-ZÁÉÍÓÚÑ0-9][A-ZÁÉÍÓÚÑ0-9\s\-]{8,80}$/.test(trimmed) && trimmed.length < 90) {
+          flushList();
+          flushPara();
+          blocks.push({ type: 'h2', text: trimmed });
+          continue;
+        }
+
+        const bullet = trimmed.match(/^([•\-\*\u2022]|·)\s+(.+)$/);
+        const numbered = trimmed.match(/^(\d+)[.)]\s+(.+)$/);
+        if (bullet) {
+          flushPara();
+          if (listType && listType !== 'ul') flushList();
+          listType = 'ul';
+          listBuf.push(bullet[2]);
+          continue;
+        }
+        if (numbered) {
+          flushPara();
+          if (listType && listType !== 'ol') flushList();
+          listType = 'ol';
+          listBuf.push(numbered[2]);
+          continue;
+        }
+
+        flushList();
+        paraBuf.push(trimmed);
+      }
+      flushList();
+      flushPara();
+
+      return blocks.map(b => {
+        if (b.type === 'h1') return `<h2 style="font-weight:700;font-size:1.35em;margin:0.35em 0 0.2em;font-family:'Montserrat',sans-serif;">${escapeHtmlText(b.text)}</h2>`;
+        if (b.type === 'h2') return `<h3 style="font-weight:700;font-size:1.15em;margin:0.3em 0 0.15em;font-family:'Montserrat',sans-serif;">${escapeHtmlText(b.text)}</h3>`;
+        if (b.type === 'h3') return `<h4 style="font-weight:600;font-size:1.05em;margin:0.25em 0 0.12em;">${escapeHtmlText(b.text)}</h4>`;
+        if (b.type === 'ul') return `<ul>${b.items.map(i => `<li>${escapeHtmlText(i)}</li>`).join('')}</ul>`;
+        if (b.type === 'ol') return `<ol>${b.items.map(i => `<li>${escapeHtmlText(i)}</li>`).join('')}</ol>`;
+        return `<p style="margin:0.2em 0;">${escapeHtmlText(b.text)}</p>`;
+      }).join('');
+    }
+
+    function structureHtmlDocument(html) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html;
+      // Quitar scripts/styles
+      tmp.querySelectorAll('script,style,noscript').forEach(n => n.remove());
+      const out = [];
+      const walk = (node) => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const t = node.textContent.replace(/\s+/g, ' ').trim();
+          if (t) out.push(`<p style="margin:0.2em 0;">${escapeHtmlText(t)}</p>`);
+          return;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        const tag = node.tagName.toLowerCase();
+        if (['h1','h2','h3','h4'].includes(tag)) {
+          const level = tag === 'h1' ? 'h2' : tag;
+          const style = tag === 'h1' || tag === 'h2'
+            ? "font-weight:700;font-size:1.2em;margin:0.3em 0 0.15em;font-family:'Montserrat',sans-serif;"
+            : 'font-weight:600;margin:0.25em 0 0.12em;';
+          out.push(`<${level} style="${style}">${escapeHtmlText(node.textContent.trim())}</${level}>`);
+          return;
+        }
+        if (tag === 'li') {
+          out.push(`<li>${escapeHtmlText(node.textContent.trim())}</li>`);
+          return;
+        }
+        if (tag === 'ul' || tag === 'ol') {
+          const items = Array.from(node.children).filter(c => c.tagName === 'LI')
+            .map(li => `<li>${escapeHtmlText(li.textContent.trim())}</li>`).join('');
+          out.push(`<${tag}>${items}</${tag}>`);
+          return;
+        }
+        if (tag === 'p' || tag === 'div' || tag === 'section' || tag === 'article') {
+          const t = node.textContent.replace(/\s+/g, ' ').trim();
+          if (t) out.push(`<p style="margin:0.2em 0;">${escapeHtmlText(t)}</p>`);
+          return;
+        }
+        if (tag === 'br') {
+          out.push('<br>');
+          return;
+        }
+        Array.from(node.childNodes).forEach(walk);
+      };
+      Array.from(tmp.childNodes).forEach(walk);
+      return out.join('') || structurePlainTextToHtml(tmp.textContent || '');
+    }
+
+    function structureSpreadsheetToHtml(workbook) {
+      const parts = [];
+      workbook.SheetNames.forEach((name, idx) => {
+        const sheet = workbook.Sheets[name];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        if (!rows.length) return;
+        parts.push(`<h2 style="font-weight:700;font-size:1.2em;margin:0.4em 0 0.2em;font-family:'Montserrat',sans-serif;">Hoja: ${escapeHtmlText(name)}</h2>`);
+        const header = rows[0] || [];
+        if (header.some(c => String(c).trim())) {
+          parts.push('<p style="margin:0.15em 0;font-weight:600;">' + header.map(c => escapeHtmlText(String(c))).join(' · ') + '</p>');
+        }
+        for (let r = 1; r < rows.length; r++) {
+          const row = rows[r];
+          if (!row || !row.some(c => String(c).trim())) continue;
+          const cells = row.map((c, i) => {
+            const h = header[i] != null && String(header[i]).trim() ? String(header[i]).trim() + ': ' : '';
+            return h + String(c ?? '').trim();
+          }).filter(Boolean);
+          if (cells.length) parts.push(`<p style="margin:0.12em 0;">• ${escapeHtmlText(cells.join(' · '))}</p>`);
+        }
+        if (idx < workbook.SheetNames.length - 1) parts.push('<p></p>');
+      });
+      return parts.join('') || '<p>(Hoja vacía)</p>';
+    }
+
+    async function extractStructuredHtmlFromFile(file) {
+      const name = (file.name || '').toLowerCase();
+      const ext = name.includes('.') ? name.split('.').pop() : '';
+
+      // Texto plano / markdown / log / csv como texto
+      if (['txt', 'md', 'markdown', 'log', 'json', 'csv', 'rtf'].includes(ext) || (file.type || '').startsWith('text/')) {
+        const text = await file.text();
+        if (ext === 'json') {
+          try {
+            return structurePlainTextToHtml(JSON.stringify(JSON.parse(text), null, 2));
+          } catch (_) {
+            return structurePlainTextToHtml(text);
+          }
+        }
+        if (ext === 'csv') {
+          try {
+            const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+            return structureSpreadsheetToHtml(wb);
+          } catch (_) {
+            return structurePlainTextToHtml(text);
+          }
+        }
+        return structurePlainTextToHtml(text);
+      }
+
+      // HTML
+      if (['html', 'htm', 'xml'].includes(ext)) {
+        return structureHtmlDocument(await file.text());
+      }
+
+      // PDF
+      if (ext === 'pdf' || file.type === 'application/pdf') {
+        if (typeof pdfjsLib === 'undefined') throw new Error('PDF.js no cargó. Revisa la conexión.');
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const data = new Uint8Array(await file.arrayBuffer());
+        const pdf = await pdfjsLib.getDocument({ data }).promise;
+        const pageTexts = [];
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          let lastY = null;
+          let line = '';
+          const lines = [];
+          content.items.forEach(item => {
+            const y = item.transform ? item.transform[5] : null;
+            if (lastY != null && y != null && Math.abs(y - lastY) > 6) {
+              if (line.trim()) lines.push(line.trim());
+              line = '';
+            }
+            line += item.str + (item.hasEOL ? '\n' : '');
+            if (item.hasEOL) {
+              if (line.trim()) lines.push(line.trim());
+              line = '';
+            }
+            lastY = y;
+          });
+          if (line.trim()) lines.push(line.trim());
+          pageTexts.push(lines.join('\n'));
+        }
+        return structurePlainTextToHtml(pageTexts.join('\n\n'));
+      }
+
+      // Word DOCX
+      if (ext === 'docx' || file.type.includes('wordprocessingml')) {
+        if (typeof mammoth === 'undefined') throw new Error('Mammoth.js no cargó.');
+        const result = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
+        return structureHtmlDocument(result.value || '');
+      }
+
+      // Excel
+      if (['xls', 'xlsx', 'ods'].includes(ext) || (file.type || '').includes('spreadsheet')) {
+        if (typeof XLSX === 'undefined') throw new Error('SheetJS no cargó.');
+        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        return structureSpreadsheetToHtml(wb);
+      }
+
+      // PowerPoint PPTX (extraer textos de slides vía JSZip)
+      if (ext === 'pptx' || (file.type || '').includes('presentationml')) {
+        if (typeof JSZip === 'undefined') throw new Error('JSZip no cargó.');
+        const zip = await JSZip.loadAsync(await file.arrayBuffer());
+        const slideFiles = Object.keys(zip.files)
+          .filter(p => /^ppt\/slides\/slide\d+\.xml$/i.test(p))
+          .sort((a, b) => {
+            const na = parseInt(a.match(/slide(\d+)/i)?.[1] || '0', 10);
+            const nb = parseInt(b.match(/slide(\d+)/i)?.[1] || '0', 10);
+            return na - nb;
+          });
+        const parts = [];
+        for (let i = 0; i < slideFiles.length; i++) {
+          const xml = await zip.files[slideFiles[i]].async('text');
+          const texts = [];
+          const re = /<a:t[^>]*>([^<]*)<\/a:t>/g;
+          let m;
+          while ((m = re.exec(xml))) {
+            const t = m[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+            if (t) texts.push(t);
+          }
+          if (texts.length) {
+            parts.push(`<h3 style="font-weight:700;margin:0.35em 0 0.15em;font-family:'Montserrat',sans-serif;">Diapositiva ${i + 1}</h3>`);
+            texts.forEach(t => parts.push(`<p style="margin:0.15em 0;">${escapeHtmlText(t)}</p>`));
+          }
+        }
+        return parts.join('') || '<p>(Presentación sin texto extraíble)</p>';
+      }
+
+      // DOC antiguo u otros: intentar como texto
+      try {
+        const text = await file.text();
+        if (text && text.replace(/\0/g, '').trim().length > 10) {
+          return structurePlainTextToHtml(text.replace(/\0/g, ' '));
+        }
+      } catch (_) {}
+
+      throw new Error(`Formato no soportado o sin texto legible: .${ext || 'desconocido'}`);
+    }
+
+    function paginateHtmlIntoPages(html, maxCharsPerPage = 900) {
+      const container = document.createElement('div');
+      container.innerHTML = html;
+      const nodes = Array.from(container.childNodes).filter(n => {
+        if (n.nodeType === Node.TEXT_NODE) return n.textContent.trim();
+        return true;
+      });
+
+      const pages = [];
+      let current = '';
+      let currentLen = 0;
+
+      const pushPage = () => {
+        if (!current.trim()) return;
+        pages.push(current);
+        current = '';
+        currentLen = 0;
+      };
+
+      nodes.forEach(node => {
+        const piece = node.nodeType === Node.ELEMENT_NODE ? node.outerHTML : escapeHtmlText(node.textContent || '');
+        const len = (node.textContent || '').length;
+        if (currentLen > 0 && currentLen + len > maxCharsPerPage) pushPage();
+        current += piece;
+        currentLen += len;
+        if (currentLen >= maxCharsPerPage) pushPage();
+      });
+      pushPage();
+      if (!pages.length) pages.push('<p></p>');
+      return pages;
+    }
+
+    async function importFileAsBook(file, title, color) {
+      $('importStatusText').textContent = 'Extrayendo y estructurando texto…';
+      $('confirmImportDocBtn').disabled = true;
+
+      const structuredHtml = await extractStructuredHtmlFromFile(file);
+      const htmlPages = paginateHtmlIntoPages(structuredHtml, 850);
+      const sheetsNeeded = Math.max(DEFAULT_SHEETS, Math.ceil(htmlPages.length / 2) + 1);
+
+      const bookTitle = (title || file.name.replace(/\.[^.]+$/, '')).trim().slice(0, 42) || 'Documento importado';
+      const cols = computeShelfColumns();
+      ensureBookShelfPositions(cols);
+      const occupied = new Set(libraryBooks.map(b => `${b.shelfLevel}:${b.shelfCol}`));
+      let freeLvl = 0, freeCol = 0;
+      while (occupied.has(`${freeLvl}:${freeCol}`)) {
+        freeCol++;
+        if (freeCol >= cols) { freeCol = 0; freeLvl++; }
+      }
+
+      const newId = 'book_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const newBook = {
+        ...createDefaultBook(newId, bookTitle, color || '#4c1d95'),
+        sheetsCount: sheetsNeeded,
+        shelfLevel: freeLvl,
+        shelfCol: freeCol,
+        fontFamily: "'Merriweather', serif",
+        fontSize: 18
+      };
+      // Rellenar páginas con contenido estructurado
+      while (newBook.pages.length < sheetsNeeded * 2) newBook.pages.push(createEmptyPage());
+      htmlPages.forEach((html, i) => {
+        if (!newBook.pages[i]) newBook.pages[i] = createEmptyPage();
+        newBook.pages[i].html = html;
+        const tmp = document.createElement('div');
+        tmp.innerHTML = html;
+        newBook.pages[i].text = tmp.innerText || '';
+      });
+
+      libraryBooks.push(newBook);
+      saveShelfPositionsMap();
+      renderLibraryShelves();
+      saveAppSettingsToCloud();
+      bookState = newBook;
+      await saveBookImmediate(true);
+      openBookInStage(newBook, false);
+      showToast(`Documento importado · ${htmlPages.length} página(s)`);
+      return newBook;
+    }
+
+    $('confirmImportDocBtn')?.addEventListener('click', async () => {
+      if (!pendingImportFile) return;
+      try {
+        $('importStatusText').textContent = 'Procesando documento…';
+        await importFileAsBook(
+          pendingImportFile,
+          $('importBookTitleInput').value.trim(),
+          $('importBookColorInput').value
+        );
+        closeImportDocModal();
+      } catch (err) {
+        console.error(err);
+        $('importStatusText').textContent = err.message || 'Error al importar';
+        $('confirmImportDocBtn').disabled = false;
+        customAlert('No se pudo importar', err.message || String(err), 'fa-exclamation-triangle');
+      }
     });
 
     // =========================================================================
@@ -4623,6 +5283,7 @@
       const count = Number(cols) || 1;
       editor.style.display = 'block';
       editor.style.columnCount = count <= 1 ? 'auto' : String(count);
+      editor.style.columnFill = 'auto';
     }
 
     // Estado de estilo activo para escritura nueva en la posición del cursor
@@ -4783,15 +5444,203 @@
       return `#${hex(m[1])}${hex(m[2])}${hex(m[3])}`;
     }
 
+    // Convierte únicamente las líneas/párrafos del rango seleccionado en lista (ul/ol)
+    // sin afectar nunca títulos ni líneas anteriores o posteriores fuera de la selección.
+    function toggleListOnSelectedRangeOnly(editor, listTag) {
+      const range = restoreSelectionToEditor(editor);
+      if (!range) return false;
+
+      const ancestorEl = range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+        ? range.commonAncestorContainer
+        : range.commonAncestorContainer.parentElement;
+      const existingList = ancestorEl?.closest?.('ul, ol');
+
+      // 1) Si la selección está dentro de una lista existente del mismo tipo, quitar viñetas solo a los <li> seleccionados
+      if (existingList && editor.contains(existingList) && existingList.tagName === listTag) {
+        const allLis = Array.from(existingList.children).filter(c => c.tagName === 'LI');
+        const selectedLis = allLis.filter(li => {
+          try { return range.intersectsNode(li); } catch (_) { return false; }
+        });
+        if (selectedLis.length > 0) {
+          const fragBefore = document.createDocumentFragment();
+          const fragUnwrapped = document.createDocumentFragment();
+          const fragAfter = document.createDocumentFragment();
+          let phase = 'before';
+          let lastUnwrappedP = null;
+
+          allLis.forEach(li => {
+            if (selectedLis.includes(li)) {
+              phase = 'inside';
+              const p = document.createElement('p');
+              p.style.margin = '0.18em 0';
+              if (li.getAttribute('style')) p.setAttribute('style', li.getAttribute('style'));
+              p.innerHTML = li.innerHTML || '<br>';
+              fragUnwrapped.appendChild(p);
+              lastUnwrappedP = p;
+            } else if (phase === 'before') {
+              fragBefore.appendChild(li.cloneNode(true));
+            } else {
+              fragAfter.appendChild(li.cloneNode(true));
+            }
+          });
+
+          const replacement = document.createDocumentFragment();
+          if (fragBefore.childNodes.length) {
+            const listBefore = existingList.cloneNode(false);
+            listBefore.appendChild(fragBefore);
+            replacement.appendChild(listBefore);
+          }
+          replacement.appendChild(fragUnwrapped);
+          if (fragAfter.childNodes.length) {
+            const listAfter = existingList.cloneNode(false);
+            listAfter.appendChild(fragAfter);
+            replacement.appendChild(listAfter);
+          }
+
+          existingList.replaceWith(replacement);
+          if (lastUnwrappedP) {
+            const sel = window.getSelection();
+            const nr = document.createRange();
+            nr.selectNodeContents(lastUnwrappedP);
+            nr.collapse(false);
+            sel.removeAllRanges();
+            sel.addRange(nr);
+          }
+          return true;
+        }
+      }
+
+      // 2) Normalizar primero todo el contenido suelto (texto + <br>) del editor en bloques <p> individuales por renglón,
+      //    de modo que un título separado por <br> de la lista sea un <p> independiente y jamás se mezcle.
+      const normalizedBlocks = normalizeHtmlIntoBlocks(editor.innerHTML);
+      // Guardar offsets de selección antes de normalizar
+      const offsets = computeCharOffsets(editor, range);
+      editor.innerHTML = '';
+      normalizedBlocks.forEach(b => editor.appendChild(b));
+
+      let workRange = range;
+      if (offsets) {
+        const rebuilt = buildRangeFromCharOffsets(editor, offsets.start, offsets.end);
+        if (rebuilt) workRange = rebuilt;
+      }
+
+      // 3) Cursor colapsado: convertir únicamente el bloque/renglón donde está el cursor
+      if (workRange.collapsed) {
+        const curEl = workRange.startContainer.nodeType === Node.ELEMENT_NODE
+          ? workRange.startContainer
+          : workRange.startContainer.parentElement;
+        let block = curEl;
+        while (block && block !== editor && block.parentElement !== editor) {
+          block = block.parentElement;
+        }
+        if (block && block !== editor) {
+          const list = document.createElement(listTag);
+          const li = document.createElement('li');
+          if (block.style?.color) {
+            li.style.color = block.style.color;
+            li.style.setProperty('--marker-color', block.style.color);
+          }
+          li.innerHTML = block.innerHTML || '<br>';
+          list.appendChild(li);
+          block.replaceWith(list);
+          const sel = window.getSelection();
+          const nr = document.createRange();
+          nr.selectNodeContents(li);
+          nr.collapse(false);
+          sel.removeAllRanges();
+          sel.addRange(nr);
+          return true;
+        }
+      }
+
+      // 4) Selección no colapsada: identificar ÚNICAMENTE los bloques hijos directos del editor
+      //    que tienen intersección real con texto seleccionado (sin incluir bloques anteriores donde
+      //    el rango termina en offset 0 ni títulos previos).
+      const topChildren = Array.from(editor.children);
+      const selectedBlocks = topChildren.filter(child => {
+        try {
+          if (!workRange.intersectsNode(child)) return false;
+          // Verificar que haya al menos 1 carácter seleccionado dentro de este bloque
+          const childRange = document.createRange();
+          childRange.selectNodeContents(child);
+          const startsAfterEnd = workRange.compareBoundaryPoints(Range.START_TO_END, childRange) <= 0;
+          const endsBeforeStart = workRange.compareBoundaryPoints(Range.END_TO_START, childRange) >= 0;
+          if (startsAfterEnd || endsBeforeStart) return false;
+
+          // Calcular intersección exacta de texto
+          const inter = childRange.cloneRange();
+          if (workRange.compareBoundaryPoints(Range.START_TO_START, childRange) > 0) {
+            inter.setStart(workRange.startContainer, workRange.startOffset);
+          }
+          if (workRange.compareBoundaryPoints(Range.END_TO_END, childRange) < 0) {
+            inter.setEnd(workRange.endContainer, workRange.endOffset);
+          }
+          return inter.toString().replace(/\u200B/g, '').trim().length > 0;
+        } catch (_) {
+          return false;
+        }
+      });
+
+      if (!selectedBlocks.length) return false;
+
+      const listEl = document.createElement(listTag);
+      selectedBlocks.forEach(blk => {
+        if (blk.tagName === 'UL' || blk.tagName === 'OL') {
+          Array.from(blk.children).forEach(li => {
+            if (li.tagName === 'LI') listEl.appendChild(li.cloneNode(true));
+          });
+        } else {
+          const li = document.createElement('li');
+          li.innerHTML = blk.innerHTML || '<br>';
+          if (blk.style?.color) {
+            li.style.color = blk.style.color;
+            li.style.setProperty('--marker-color', blk.style.color);
+          } else {
+            const tmpColorProbe = document.createElement('div');
+            tmpColorProbe.innerHTML = li.innerHTML;
+            const firstColored = tmpColorProbe.querySelector('[style*="color"]');
+            if (firstColored && firstColored.style.color && tmpColorProbe.textContent.trim() === firstColored.textContent.trim()) {
+              li.style.color = firstColored.style.color;
+              li.style.setProperty('--marker-color', firstColored.style.color);
+            }
+          }
+          listEl.appendChild(li);
+        }
+      });
+
+      const firstSelected = selectedBlocks[0];
+      firstSelected.parentNode.insertBefore(listEl, firstSelected);
+      selectedBlocks.forEach(blk => blk.remove());
+
+      const sel = window.getSelection();
+      const newRange = document.createRange();
+      newRange.selectNodeContents(listEl);
+      sel.removeAllRanges();
+      sel.addRange(newRange);
+      return true;
+    }
+
     function applyFormatCommand(cmd) {
       if (!bookState || bookState.readOnly) return;
+      if (bookWideSelection) {
+        applyFormatCommandToEntireBook(cmd);
+        return;
+      }
       const editor = getActiveEditorElement();
       if (!editor) return;
-      restoreSelectionToEditor(editor);
-      try {
-        document.execCommand('styleWithCSS', false, true);
-        document.execCommand(cmd, false, null);
-      } catch (e) {}
+      pushUndoSnapshot(true);
+
+      if (cmd === 'insertUnorderedList' || cmd === 'insertOrderedList') {
+        const listTag = cmd === 'insertUnorderedList' ? 'UL' : 'OL';
+        toggleListOnSelectedRangeOnly(editor, listTag);
+      } else {
+        restoreSelectionToEditor(editor);
+        try {
+          document.execCommand('styleWithCSS', false, true);
+          document.execCommand(cmd, false, null);
+        } catch (e) {}
+      }
+
       saveSelectionIfInsideEditor(editor);
       const pIdx = Number(editor.closest('.book-page')?.dataset.pageIndex ?? activePageIndex);
       if (bookState.pages[pIdx]) {
@@ -4800,12 +5649,14 @@
       }
       fitPageText(editor);
       syncToolbarWithActivePage();
+      onPageTextChanged(pIdx, editor);
       triggerAutoSave();
     }
 
     let isPickingColor = false;
     let capturedRangeForColor = null;
     let activeColorTargetSpan = null;
+    let activeColorTargetLis = [];
     let pendingCursorColor = null;
 
     function cloneValidEditorRange() {
@@ -4834,7 +5685,6 @@
       nodes.forEach(el => {
         if (el.style) el.style.color = '';
         if (el.removeAttribute) el.removeAttribute('color');
-        // Si el span quedó sin estilos ni atributos relevantes, desenrollar su contenido
         const styleAttr = (el.getAttribute('style') || '').replace(/color\s*:\s*[^;]+;?/gi, '').trim();
         if (styleAttr) {
           el.setAttribute('style', styleAttr);
@@ -4873,18 +5723,67 @@
       return newRange;
     }
 
+    // Devuelve únicamente los <li> que tienen al menos 1 carácter real seleccionado dentro del rango
+    // (evita falsos positivos cuando la selección de un título superior termina en offset 0 del <ul>/<ol> siguiente).
+    function getTrulySelectedListItems(editor, range) {
+      if (!editor || !range || range.collapsed) return [];
+      return Array.from(editor.querySelectorAll('li')).filter(li => {
+        try {
+          if (!range.intersectsNode(li)) return false;
+          const liRange = document.createRange();
+          liRange.selectNodeContents(li);
+          if (range.compareBoundaryPoints(Range.START_TO_END, liRange) <= 0) return false;
+          if (range.compareBoundaryPoints(Range.END_TO_START, liRange) >= 0) return false;
+          const inter = liRange.cloneRange();
+          if (range.compareBoundaryPoints(Range.START_TO_START, liRange) > 0) {
+            inter.setStart(range.startContainer, range.startOffset);
+          }
+          if (range.compareBoundaryPoints(Range.END_TO_END, liRange) < 0) {
+            inter.setEnd(range.endContainer, range.endOffset);
+          }
+          return inter.toString().replace(/\u200B/g, '').trim().length > 0;
+        } catch (_) {
+          return false;
+        }
+      });
+    }
+
+    function syncBulletMarkerColorsForRange(editor, range, hexColor) {
+      if (!editor || !range || !hexColor) return [];
+      const lis = getTrulySelectedListItems(editor, range);
+      lis.forEach(li => {
+        li.style.color = hexColor;
+        li.style.setProperty('--marker-color', hexColor);
+      });
+      activeColorTargetLis = lis;
+      return lis;
+    }
+
     function applyColorToRangeCleanly(editor, targetRange, hexColor) {
       if (!editor || !targetRange || !hexColor) return null;
 
-      // Si ya tenemos un span creado para esta sesión de selección de color, solo actualizamos su color en vivo
+      if (activeColorTargetLis.length > 0 && activeColorTargetLis.every(li => li.isConnected && editor.contains(li))) {
+        activeColorTargetLis.forEach(li => {
+          li.style.color = hexColor;
+          li.style.setProperty('--marker-color', hexColor);
+          li.querySelectorAll('span').forEach(sp => {
+            if (sp.style.color) sp.style.color = hexColor;
+          });
+        });
+      }
+
       if (activeColorTargetSpan && activeColorTargetSpan.isConnected && editor.contains(activeColorTargetSpan)) {
         activeColorTargetSpan.style.color = hexColor;
+        const parentLi = activeColorTargetSpan.closest('li');
+        if (parentLi && editor.contains(parentLi) && activeColorTargetLis.includes(parentLi)) {
+          parentLi.style.color = hexColor;
+          parentLi.style.setProperty('--marker-color', hexColor);
+        }
         setPickingVisualHighlight(activeColorTargetSpan, true);
         reselectSpanInEditor(editor, activeColorTargetSpan);
 
         const pIdx = Number(editor.closest('.book-page')?.dataset.pageIndex ?? activePageIndex);
         if (bookState && bookState.pages[pIdx]) {
-          // Guardar HTML limpio sin clase temporal de resaltado
           const clone = editor.cloneNode(true);
           clone.querySelectorAll('span.color-picking-active').forEach(el => el.classList.remove('color-picking-active'));
           bookState.pages[pIdx].html = clone.innerHTML;
@@ -4895,6 +5794,67 @@
       }
 
       const range = targetRange.cloneRange();
+      // Recortar el final del rango si aterrizó en offset 0 del bloque siguiente (p. ej. al seleccionar una línea completa)
+      while (
+        range.endOffset === 0 &&
+        range.endContainer !== editor &&
+        !(range.endContainer === range.startContainer && range.endOffset === range.startOffset)
+      ) {
+        const prevLeaf = (() => {
+          let cur = range.endContainer;
+          while (cur && cur !== editor && !cur.previousSibling) cur = cur.parentNode;
+          if (!cur || cur === editor) return null;
+          let p = cur.previousSibling;
+          while (p && p.lastChild) p = p.lastChild;
+          return p;
+        })();
+        if (!prevLeaf || !editor.contains(prevLeaf)) break;
+        if (prevLeaf.nodeType === Node.TEXT_NODE) {
+          range.setEnd(prevLeaf, prevLeaf.nodeValue.length);
+        } else {
+          range.setEndAfter(prevLeaf);
+        }
+        if (range.collapsed) break;
+      }
+
+      const touchedLis = syncBulletMarkerColorsForRange(editor, range, hexColor);
+
+      if (touchedLis.length > 0) {
+        touchedLis.forEach(li => {
+          li.style.color = hexColor;
+          li.style.setProperty('--marker-color', hexColor);
+          li.querySelectorAll('span, font').forEach(el => {
+            if (el.style) el.style.color = hexColor;
+            if (el.removeAttribute) el.removeAttribute('color');
+          });
+        });
+
+        const firstLi = touchedLis[0];
+        const lastLi = touchedLis[touchedLis.length - 1];
+        const newRange = document.createRange();
+        newRange.setStartBefore(firstLi.firstChild || firstLi);
+        newRange.setEndAfter(lastLi.lastChild || lastLi);
+        savedEditorRange = newRange.cloneRange();
+        capturedRangeForColor = newRange.cloneRange();
+        const offsets = computeCharOffsets(editor, newRange);
+        if (offsets) savedCharOffsets = offsets;
+        try {
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(newRange);
+        } catch (_) {}
+
+        const pIdx = Number(editor.closest('.book-page')?.dataset.pageIndex ?? activePageIndex);
+        if (bookState && bookState.pages[pIdx]) {
+          bookState.pages[pIdx].html = editor.innerHTML;
+          bookState.pages[pIdx].text = editor.innerText.replace(/\u200B/g, '');
+        }
+        triggerAutoSave();
+        return firstLi;
+      }
+
+      // Selección puntual de texto (título, palabra o frase): envolver SOLO los caracteres seleccionados
+      activeColorTargetLis = [];
       const fragment = range.extractContents();
       unwrapColorInFragmentOrElement(fragment);
 
@@ -4918,10 +5878,9 @@
       return span;
     }
 
-    // Aplica fuente, tamaño o color SOLO a la selección actual (letra, palabra o frase)
-    // o prepara el estilo para lo que se escriba a continuación en la fila/cursor.
     function applyRichStyleToSelectionOrCursor(stylePatch) {
       if (!bookState || bookState.readOnly) return;
+      pushUndoSnapshot(false);
       Object.assign(currentTypingStyle, stylePatch);
 
       const editor = getActiveEditorElement();
@@ -4960,6 +5919,12 @@
         wrapper.appendChild(fragment);
         range.insertNode(wrapper);
 
+        const parentLi = wrapper.closest('li');
+        if (parentLi && stylePatch.color !== undefined) {
+          parentLi.style.color = stylePatch.color;
+          parentLi.style.setProperty('--marker-color', stylePatch.color);
+        }
+
         const sel = window.getSelection();
         const newRange = document.createRange();
         newRange.selectNodeContents(wrapper);
@@ -4969,10 +5934,17 @@
         const updatedOffsets = computeCharOffsets(editor, newRange);
         if (updatedOffsets) savedCharOffsets = updatedOffsets;
       } else {
-        // Cursor colapsado en una fila: registrar color pendiente para lo que se escriba en esta fila
         if (stylePatch.color !== undefined) {
           pendingCursorColor = stylePatch.color;
           activeColorTargetSpan = null;
+          const cursorNode = range.startContainer.nodeType === Node.ELEMENT_NODE
+            ? range.startContainer
+            : range.startContainer.parentElement;
+          const cursorLi = cursorNode?.closest?.('li');
+          if (cursorLi && editor.contains(cursorLi)) {
+            cursorLi.style.color = stylePatch.color;
+            cursorLi.style.setProperty('--marker-color', stylePatch.color);
+          }
         }
         const typingSpan = document.createElement('span');
         typingSpan.style.fontFamily = currentTypingStyle.fontFamily;
@@ -4998,22 +5970,1292 @@
         bookState.pages[pIdx].text = editor.innerText.replace(/\u200B/g, '');
       }
       fitPageText(editor);
+      onPageTextChanged(pIdx, editor);
       triggerAutoSave();
     }
 
     function fitPageText(editor) {
-      if (!editor || !bookState) return;
+      if (!editor) return;
       editor.style.zoom = '1';
-      if (editor.scrollHeight <= editor.clientHeight + 2 && editor.scrollWidth <= editor.clientWidth + 2) return;
-      let scale = 0.98;
-      while (scale > 0.45 && (editor.scrollHeight > editor.clientHeight + 2 || editor.scrollWidth > editor.clientWidth + 2)) {
-        editor.style.zoom = String(scale);
-        scale -= 0.02;
-      }
     }
 
     function fitAllVisiblePages() {
-      document.querySelectorAll('.handwriting-editor').forEach(ed => fitPageText(ed));
+      document.querySelectorAll('.handwriting-editor').forEach(ed => {
+        if (ed) ed.style.zoom = '1';
+      });
+    }
+
+    function ensurePageCapacity(minPageIndex) {
+      if (!bookState) return;
+      const needPages = minPageIndex + 1;
+      while (bookState.pages.length < needPages) {
+        bookState.pages.push(createEmptyPage());
+      }
+      const needSheets = Math.max(DEFAULT_SHEETS, Math.ceil(bookState.pages.length / 2));
+      if (needSheets > bookState.sheetsCount) {
+        bookState.sheetsCount = needSheets;
+      }
+    }
+
+    function editorOverflows(editor) {
+      if (!editor) return false;
+      if (editor.clientHeight < 20) return false;
+      return editor.scrollHeight > editor.clientHeight;
+    }
+
+    function getEditorPlainLength(el) {
+      if (!el) return 0;
+      let total = 0;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+      let node;
+      while ((node = walker.nextNode())) {
+        total += (node.nodeValue || '').length;
+      }
+      return total;
+    }
+
+    function rangeFromCharOffset(root, charStart, charEnd) {
+      const total = getEditorPlainLength(root);
+      const start = Math.max(0, Math.min(charStart, total));
+      const end = Math.max(start, Math.min(charEnd, total));
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+      let pos = 0;
+      let startNode = null, startOff = 0, endNode = null, endOff = 0;
+      let node;
+      while ((node = walker.nextNode())) {
+        const len = node.nodeValue.length;
+        if (!startNode && pos + len >= start) {
+          startNode = node;
+          startOff = start - pos;
+        }
+        if (!endNode && pos + len >= end) {
+          endNode = node;
+          endOff = end - pos;
+          break;
+        }
+        pos += len;
+      }
+      const r = document.createRange();
+      if (!startNode) {
+        r.selectNodeContents(root);
+        r.collapse(true);
+        return r;
+      }
+      if (!endNode) {
+        endNode = startNode;
+        endOff = startNode.nodeValue.length;
+      }
+      r.setStart(startNode, Math.min(startOff, startNode.nodeValue.length));
+      r.setEnd(endNode, Math.min(endOff, endNode.nodeValue.length));
+      return r;
+    }
+
+    // =========================================================================
+    // MOTOR DE MAQUETACIÓN CONTINUA ESTILO WORD (BLOQUES, RANGOS Y ANCLAJES)
+    // =========================================================================
+    let isReflowing = false;
+    let bookWideSelection = false;
+    let reflowTimer = null;
+    let currentEditingPageIndex = null;
+
+    function getEffectiveLineStepPx(fontSizePx) {
+      const fs = Number(fontSizePx) || Number(bookState?.fontSize) || Number(currentTypingStyle?.fontSize) || 24;
+      return Math.max(20, Math.round(fs * 1.38));
+    }
+
+    function syncRuledLineHeight(targetEditor = null) {
+      const baseFs = Number(bookState?.fontSize) || Number(currentTypingStyle?.fontSize) || 24;
+      const defaultStep = getEffectiveLineStepPx(baseFs);
+      document.documentElement.style.setProperty('--ruled-step', `${defaultStep}px`);
+
+      const editors = targetEditor
+        ? [targetEditor]
+        : Array.from(document.querySelectorAll('.handwriting-editor'));
+
+      editors.forEach(ed => {
+        if (!ed) return;
+        const cs = window.getComputedStyle(ed);
+        const edFs = parseFloat(cs.fontSize) || baseFs;
+        const step = getEffectiveLineStepPx(edFs);
+        ed.style.setProperty('--ruled-step', `${step}px`);
+        ed.style.lineHeight = `${step}px`;
+      });
+    }
+
+    function getPageLayoutMetrics(pageIndex = 0) {
+      const pageData = bookState?.pages?.[pageIndex] || {};
+      const live = document.querySelector(`#pagesStage .book-page[data-page-index="${pageIndex}"] .handwriting-editor`)
+        || document.querySelector('#pagesStage .handwriting-editor');
+      let w = 420;
+      let h = 560;
+      let padTop = 46, padRight = 32, padBottom = 34, padLeft = 36;
+      let fontFamily = bookState?.fontFamily || currentTypingStyle.fontFamily || "'Caveat', cursive";
+      let fontSize = Number(bookState?.fontSize) || Number(currentTypingStyle.fontSize) || 24;
+      let inkColor = bookState?.inkColor || currentTypingStyle.color || '#1a2c4e';
+      let lineHeight = `${getEffectiveLineStepPx(fontSize)}px`;
+
+      if (live && live.clientWidth > 40 && live.clientHeight > 40) {
+        const cs = window.getComputedStyle(live);
+        w = live.clientWidth;
+        h = live.clientHeight;
+        padTop = parseFloat(cs.paddingTop) || 46;
+        padRight = parseFloat(cs.paddingRight) || 32;
+        padBottom = parseFloat(cs.paddingBottom) || 34;
+        padLeft = parseFloat(cs.paddingLeft) || 36;
+        fontSize = parseFloat(cs.fontSize) || fontSize;
+        lineHeight = `${getEffectiveLineStepPx(fontSize)}px`;
+      } else {
+        const stage = $('pagesStage');
+        if (stage && stage.clientWidth > 0) {
+          w = Math.max(200, Math.floor((isMobile ? stage.clientWidth : stage.clientWidth / 2) - 48));
+          h = Math.max(260, Math.floor(stage.clientHeight - 70));
+        }
+      }
+
+      return {
+        w,
+        h,
+        padTop,
+        padRight,
+        padBottom,
+        padLeft,
+        lineHeight,
+        fontFamily,
+        fontSize,
+        inkColor,
+        align: pageData.align || 'left',
+        columns: Number(pageData.columns) || 1
+      };
+    }
+
+    function getEditorBoxSize() {
+      const m = getPageLayoutMetrics(activePageIndex);
+      return { w: m.w, h: m.h };
+    }
+
+    // Sonda fiel a las dimensiones reales entre márgenes de la hoja visible
+    function createMeasureProbe(width, height, layout = {}) {
+      const cols = Number(layout.columns) || 1;
+      const align = layout.align || 'left';
+      const padTop = layout.padTop ?? 46;
+      const padRight = layout.padRight ?? 32;
+      const padBottom = layout.padBottom ?? 34;
+      const padLeft = layout.padLeft ?? 36;
+      const fs = Number(layout.fontSize) || Number(bookState?.fontSize) || Number(currentTypingStyle?.fontSize) || 24;
+      const lh = layout.lineHeight || `${getEffectiveLineStepPx(fs)}px`;
+      const ff = layout.fontFamily || bookState?.fontFamily || currentTypingStyle.fontFamily || "'Caveat', cursive";
+      const ink = layout.inkColor || bookState?.inkColor || currentTypingStyle.color || '#1a2c4e';
+      const step = getEffectiveLineStepPx(fs);
+
+      const probe = document.createElement('div');
+      probe.className = 'handwriting-editor' + (bookState?.showLines ? ' paper-ruled' : '');
+      probe.style.cssText = [
+        'position:fixed', 'left:-100000px', 'top:0', 'visibility:hidden', 'pointer-events:none',
+        `width:${width}px`, `height:${height}px`,
+        'overflow:hidden', 'zoom:1',
+        `--ruled-step:${step}px`,
+        `font-family:${ff}`,
+        `font-size:${fs}px`,
+        `color:${ink}`,
+        `text-align:${align}`,
+        `column-count:${cols <= 1 ? 'auto' : String(cols)}`,
+        'column-fill:auto',
+        `line-height:${lh}`,
+        'white-space:pre-wrap', 'overflow-wrap:break-word', 'word-break:break-word',
+        `padding:${padTop}px ${padRight}px ${padBottom}px ${padLeft}px`,
+        'box-sizing:border-box'
+      ].join(';');
+      document.body.appendChild(probe);
+      return probe;
+    }
+
+    function measureProbeOverflows(probe) {
+      if (!probe) return false;
+      return (probe.scrollHeight > probe.clientHeight) || (probe.scrollWidth > probe.clientWidth);
+    }
+
+    function normalizeHtmlIntoBlocks(html) {
+      const root = document.createElement('div');
+      root.innerHTML = (html || '').replace(/\u200B/g, '');
+      const blocks = [];
+      let inlineBuffer = [];
+
+      const flushInline = (forceEmpty = false) => {
+        const p = document.createElement('p');
+        p.style.margin = '0.18em 0';
+        inlineBuffer.forEach(n => p.appendChild(n));
+        inlineBuffer = [];
+        const hasVisibleText = p.textContent.replace(/\u200B/g, '').length > 0;
+        if (hasVisibleText) {
+          blocks.push(p);
+        } else if (forceEmpty) {
+          p.innerHTML = '<br>';
+          blocks.push(p);
+        }
+      };
+
+      const BLOCK_TAGS = new Set(['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'BLOCKQUOTE', 'PRE', 'HR']);
+
+      const processInlineNode = (node, ancestorWrappers = []) => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const parts = node.nodeValue.split(/\r?\n/);
+          parts.forEach((part, idx) => {
+            if (part.length > 0) {
+              let leaf = document.createTextNode(part);
+              for (let w = ancestorWrappers.length - 1; w >= 0; w--) {
+                const cloneWrap = ancestorWrappers[w].cloneNode(false);
+                cloneWrap.appendChild(leaf);
+                leaf = cloneWrap;
+              }
+              inlineBuffer.push(leaf);
+            }
+            if (idx < parts.length - 1) {
+              flushInline(true);
+            }
+          });
+          return;
+        }
+
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+        const tag = node.tagName;
+
+        if (tag === 'BR') {
+          flushInline(true);
+          return;
+        }
+
+        if (BLOCK_TAGS.has(tag)) {
+          flushInline(false);
+          processBlockNode(node);
+          return;
+        }
+
+        if (node.childNodes.length === 0) return;
+        const nextAncestors = [...ancestorWrappers, node];
+        Array.from(node.childNodes).forEach(ch => processInlineNode(ch, nextAncestors));
+      };
+
+      const processBlockNode = (node) => {
+        const tag = node.tagName;
+
+        if (tag === 'DIV') {
+          const hasSubBlocks = Array.from(node.children).some(ch => BLOCK_TAGS.has(ch.tagName));
+          if (hasSubBlocks) {
+            normalizeHtmlIntoBlocks(node.innerHTML).forEach(sub => blocks.push(sub));
+          } else {
+            const subBlocks = normalizeHtmlIntoBlocks(node.innerHTML);
+            if (subBlocks.length === 0) {
+              const p = document.createElement('p');
+              if (node.getAttribute('style')) p.setAttribute('style', node.getAttribute('style'));
+              if (!p.style.margin) p.style.margin = '0.18em 0';
+              p.innerHTML = '<br>';
+              blocks.push(p);
+            } else {
+              subBlocks.forEach(sb => {
+                if (node.getAttribute('style') && !sb.getAttribute('style')) {
+                  sb.setAttribute('style', node.getAttribute('style'));
+                }
+                blocks.push(sb);
+              });
+            }
+          }
+          return;
+        }
+
+        if (tag === 'P') {
+          const hasBr = node.querySelector('br') !== null && node.innerHTML.trim() !== '<br>';
+          if (hasBr) {
+            const subBlocks = normalizeHtmlIntoBlocks(node.innerHTML);
+            subBlocks.forEach(sb => {
+              if (node.getAttribute('style')) {
+                const prevStyle = sb.getAttribute('style') || '';
+                sb.setAttribute('style', node.getAttribute('style') + ';' + prevStyle);
+              }
+              blocks.push(sb);
+            });
+            return;
+          }
+          const clonedP = node.cloneNode(true);
+          if (!clonedP.style.margin) clonedP.style.margin = '0.18em 0';
+          blocks.push(clonedP);
+          return;
+        }
+
+        if ((tag === 'UL' || tag === 'OL') && blocks.length > 0) {
+          const prevBlock = blocks[blocks.length - 1];
+          if (prevBlock.tagName === tag && prevBlock.dataset.splitContinuation === '1') {
+            Array.from(node.children).forEach(li => prevBlock.appendChild(li.cloneNode(true)));
+            delete prevBlock.dataset.splitContinuation;
+            return;
+          }
+        }
+
+        const cloned = node.cloneNode(true);
+        if (tag === 'UL' || tag === 'OL') {
+          cloned.querySelectorAll('li').forEach(li => {
+            if (li.style.color && !li.style.getPropertyValue('--marker-color')) {
+              li.style.setProperty('--marker-color', li.style.color);
+            }
+          });
+        }
+        blocks.push(cloned);
+      };
+
+      Array.from(root.childNodes).forEach(node => {
+        if (node.nodeType === Node.ELEMENT_NODE && BLOCK_TAGS.has(node.tagName)) {
+          flushInline(false);
+          processBlockNode(node);
+        } else {
+          processInlineNode(node, []);
+        }
+      });
+
+      flushInline(false);
+      return blocks;
+    }
+
+    // Divide un bloque en { fitNode, restNode } moviendo únicamente el excedente que no cabe
+    // al final de la página actual, conservando formato, colores, listas y enlaces.
+    function splitSingleBlockToFit(blockEl, probe) {
+      const tag = blockEl.tagName;
+
+      if (tag === 'UL' || tag === 'OL') {
+        const items = Array.from(blockEl.children).filter(c => c.tagName === 'LI');
+        if (items.length > 1) {
+          const fitList = blockEl.cloneNode(false);
+          const restList = blockEl.cloneNode(false);
+          if (blockEl.getAttribute('style')) {
+            fitList.setAttribute('style', blockEl.getAttribute('style'));
+            restList.setAttribute('style', blockEl.getAttribute('style'));
+          }
+          restList.dataset.splitContinuation = '1';
+          if (tag === 'OL') {
+            const baseStart = parseInt(blockEl.getAttribute('start') || '1', 10) || 1;
+            restList.setAttribute('start', String(baseStart));
+          }
+          probe.appendChild(fitList);
+          let splitIdx = 0;
+          for (let i = 0; i < items.length; i++) {
+            const liClone = items[i].cloneNode(true);
+            fitList.appendChild(liClone);
+            if (measureProbeOverflows(probe)) {
+              fitList.removeChild(liClone);
+              splitIdx = i;
+              break;
+            }
+            splitIdx = i + 1;
+          }
+          probe.removeChild(fitList);
+
+          if (splitIdx > 0 && splitIdx < items.length) {
+            for (let i = splitIdx; i < items.length; i++) {
+              restList.appendChild(items[i].cloneNode(true));
+            }
+            if (tag === 'OL') {
+              const baseStart = parseInt(blockEl.getAttribute('start') || '1', 10) || 1;
+              restList.setAttribute('start', String(baseStart + splitIdx));
+            }
+            return { fitNode: fitList, restNode: restList };
+          }
+        }
+      }
+
+      const testClone = blockEl.cloneNode(true);
+      probe.appendChild(testClone);
+      const totalChars = getEditorPlainLength(testClone);
+
+      if (totalChars <= 1) {
+        probe.removeChild(testClone);
+        return null;
+      }
+
+      let lo = 1;
+      let hi = totalChars - 1;
+      let bestFit = 0;
+
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        testClone.innerHTML = blockEl.innerHTML;
+        try {
+          const tailRange = rangeFromCharOffset(testClone, mid, getEditorPlainLength(testClone));
+          tailRange.deleteContents();
+        } catch (_) {
+          testClone.textContent = (blockEl.innerText || '').slice(0, mid);
+        }
+        if (!measureProbeOverflows(probe)) {
+          bestFit = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      probe.removeChild(testClone);
+
+      if (bestFit < 1) return null;
+
+      const plainText = (blockEl.innerText || '').replace(/\u200B/g, '');
+      let cut = bestFit;
+      const searchFloor = Math.max(1, bestFit - 45);
+      for (let i = bestFit; i >= searchFloor; i--) {
+        const ch = plainText[i - 1];
+        if (ch === ' ' || ch === '\n' || ch === '\t') {
+          cut = i;
+          break;
+        }
+      }
+
+      const fitNode = blockEl.cloneNode(false);
+      if (blockEl.getAttribute('style')) fitNode.setAttribute('style', blockEl.getAttribute('style'));
+      fitNode.innerHTML = blockEl.innerHTML;
+
+      const restNode = blockEl.cloneNode(false);
+      if (blockEl.getAttribute('style')) restNode.setAttribute('style', blockEl.getAttribute('style'));
+      restNode.innerHTML = blockEl.innerHTML;
+
+      try {
+        const fTotal = getEditorPlainLength(fitNode);
+        if (cut < fTotal) {
+          rangeFromCharOffset(fitNode, cut, fTotal).deleteContents();
+        }
+        const rTotal = getEditorPlainLength(restNode);
+        if (cut > 0) {
+          rangeFromCharOffset(restNode, 0, Math.min(cut, rTotal)).deleteContents();
+        }
+      } catch (_) {
+        fitNode.textContent = plainText.slice(0, cut);
+        restNode.textContent = plainText.slice(cut);
+      }
+
+      const lastLinkInFit = fitNode.querySelector('a:last-of-type');
+      const firstLinkInRest = restNode.querySelector('a:first-of-type');
+      if (lastLinkInFit && firstLinkInRest && lastLinkInFit.getAttribute('href') === firstLinkInRest.getAttribute('href')) {
+        const origLink = Array.from(blockEl.querySelectorAll('a')).find(a => a.getAttribute('href') === lastLinkInFit.getAttribute('href'));
+        if (origLink && lastLinkInFit.textContent !== origLink.textContent) {
+          lastLinkInFit.remove();
+          firstLinkInRest.replaceWith(origLink.cloneNode(true));
+        }
+      }
+
+      if (!fitNode.innerText.replace(/\u200B/g, '').trim() && !fitNode.querySelector('br, img')) return null;
+      if (!restNode.innerText.replace(/\u200B/g, '').trim() && !restNode.querySelector('br, img')) return null;
+
+      return { fitNode, restNode };
+    }
+
+    // Llena cada hoja con todos los renglones/bloques que quepan en su espacio real
+    // y traslada únicamente el excedente a la siguiente hoja sin forzar inserciones espurias.
+    function paginateBlocksIntoPages(blocks, startPageIndex = 0) {
+      const pagesOut = [];
+      const queue = blocks.map(b => b.cloneNode(true));
+      const MAX_PAGES_GUARD = 250;
+
+      while (queue.length > 0 && pagesOut.length < MAX_PAGES_GUARD) {
+        const pageIdx = startPageIndex + pagesOut.length;
+        const metrics = getPageLayoutMetrics(pageIdx);
+        const probe = createMeasureProbe(metrics.w, metrics.h, metrics);
+        let placedAny = false;
+
+        while (queue.length > 0) {
+          const nextBlock = queue[0];
+          const candidate = nextBlock.cloneNode(true);
+          probe.appendChild(candidate);
+
+          if (!measureProbeOverflows(probe)) {
+            queue.shift();
+            placedAny = true;
+            continue;
+          }
+
+          // No cabe completo en la hoja actual: retirar candidato y probar división exacta
+          probe.removeChild(candidate);
+          const split = splitSingleBlockToFit(nextBlock, probe);
+          if (split) {
+            const fitCheck = split.fitNode.cloneNode(true);
+            probe.appendChild(fitCheck);
+            if (!measureProbeOverflows(probe)) {
+              queue.shift();
+              queue.unshift(split.restNode);
+              placedAny = true;
+            } else {
+              probe.removeChild(fitCheck);
+            }
+            break;
+          }
+
+          // Si ya hay contenido en esta página, dejar el bloque pendiente para la siguiente hoja.
+          // Solo si la página está completamente vacía y el bloque individual excede la altura total,
+          // conservar su porción inicial si es posible o pasarlo a la siguiente sin crear hojas vacías.
+          break;
+        }
+
+        if (placedAny) {
+          pagesOut.push(probe.innerHTML);
+        } else if (queue.length > 0) {
+          // Si un solo bloque es mayor que una hoja entera, avanzarlo a la siguiente página
+          // sin emitir una página en blanco previa.
+          const oversized = queue.shift();
+          pagesOut.push(oversized.outerHTML || oversized.textContent || '');
+        }
+        probe.remove();
+      }
+
+      if (!pagesOut.length) pagesOut.push('');
+      return pagesOut;
+    }
+
+    function measureCharsThatFit(html, width, height) {
+      const probe = createMeasureProbe(width, height);
+      probe.innerHTML = html || '';
+      const total = getEditorPlainLength(probe);
+      if (total === 0) { probe.remove(); return 0; }
+      if (!measureProbeOverflows(probe)) { probe.remove(); return total; }
+      let lo = 0, hi = total, fit = 0;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        probe.innerHTML = html || '';
+        try {
+          rangeFromCharOffset(probe, mid, getEditorPlainLength(probe)).deleteContents();
+        } catch (_) {
+          probe.textContent = (probe.innerText || '').slice(0, mid);
+        }
+        if (!measureProbeOverflows(probe)) {
+          fit = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      probe.remove();
+      return Math.max(0, Math.min(total, fit));
+    }
+
+    function extractHtmlSlice(html, charStart, charEnd) {
+      const box = document.createElement('div');
+      box.innerHTML = html || '';
+      const total = getEditorPlainLength(box);
+      const a = Math.max(0, Math.min(charStart, total));
+      const b = Math.max(a, Math.min(charEnd, total));
+      if (a === 0 && b >= total) return box.innerHTML;
+      try {
+        if (b < total) rangeFromCharOffset(box, b, total).deleteContents();
+        if (a > 0) rangeFromCharOffset(box, 0, a).deleteContents();
+      } catch (_) {
+        return escapeHtmlText((box.innerText || '').slice(a, b));
+      }
+      return box.innerHTML;
+    }
+
+    function collectContinuousHtml(fromPageIndex = 0, toPageIndex = null) {
+      if (!bookState) return '';
+      ensurePagesArray();
+      const end = toPageIndex === null ? bookState.pages.length - 1 : Math.min(toPageIndex, bookState.pages.length - 1);
+      const parts = [];
+      for (let i = fromPageIndex; i <= end; i++) {
+        const p = bookState.pages[i];
+        if (p.html && String(p.html).trim()) parts.push(p.html);
+        else if (p.text && String(p.text).trim()) parts.push(`<p>${escapeHtmlText(p.text)}</p>`);
+      }
+      return parts.join('');
+    }
+
+    // Determina el rango contiguo de páginas vinculadas por flujo desde startIdx.
+    function findFlowSegmentEndPage(startIdx) {
+      if (!bookState) return startIdx;
+      let endIdx = startIdx;
+      for (let i = startIdx; i < bookState.pages.length - 1; i++) {
+        const nextP = bookState.pages[i + 1];
+        const nextHasContent = Boolean((nextP?.text || '').trim() || (nextP?.html || '').replace(/<[^>]+>/g, '').trim());
+        if (!nextHasContent) continue;
+
+        if (nextP.manualPageStart) break;
+        endIdx = i + 1;
+      }
+      return endIdx;
+    }
+
+    // =========================================================================
+    // ANCLAJE DE DIBUJOS, POST-ITS, STICKERS Y VIDEOS AL TEXTO
+    // =========================================================================
+    function getCumulativeTextLengthsBeforePage() {
+      const prefix = [0];
+      if (!bookState) return prefix;
+      let acc = 0;
+      for (let i = 0; i < bookState.pages.length; i++) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = bookState.pages[i]?.html || '';
+        const len = getEditorPlainLength(tmp);
+        acc += len;
+        prefix.push(acc);
+      }
+      return prefix;
+    }
+
+    function getAnchorRectInPage(pageEl, localCharOffset) {
+      const editor = pageEl?.querySelector('.handwriting-editor');
+      if (!editor) return null;
+      const total = getEditorPlainLength(editor);
+      if (total === 0) return null;
+      const clamped = Math.max(0, Math.min(localCharOffset, Math.max(0, total - 1)));
+      try {
+        const r = rangeFromCharOffset(editor, clamped, Math.min(total, clamped + 1));
+        const rect = r.getBoundingClientRect();
+        const pageRect = pageEl.getBoundingClientRect();
+        if (rect && (rect.width > 0 || rect.height > 0)) {
+          return {
+            x: rect.left - pageRect.left,
+            y: rect.top - pageRect.top
+          };
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function bindItemAnchorToNearestText(item, pageIndex, pageEl) {
+      if (!item || !bookState) return;
+      const prefix = getCumulativeTextLengthsBeforePage();
+      const baseGlobalOffset = prefix[pageIndex] || 0;
+      const editor = pageEl?.querySelector('.handwriting-editor');
+
+      if (!editor) {
+        item.anchorCharOffset = baseGlobalOffset;
+        item.anchorOffsetX = 0;
+        item.anchorOffsetY = 0;
+        return;
+      }
+
+      const totalLocal = getEditorPlainLength(editor);
+      if (totalLocal === 0) {
+        item.anchorCharOffset = baseGlobalOffset;
+        item.anchorOffsetX = 0;
+        item.anchorOffsetY = 0;
+        return;
+      }
+
+      const pageRect = pageEl.getBoundingClientRect();
+      const itemCenterX = item.x + (item.width || 0) / 2;
+      const itemCenterY = item.y + (item.height || 0) / 2;
+
+      const step = Math.max(1, Math.floor(totalLocal / 80));
+      let bestLocalChar = 0;
+      let bestDist = Infinity;
+      let bestAnchorPt = null;
+
+      for (let c = 0; c < totalLocal; c += step) {
+        try {
+          const r = rangeFromCharOffset(editor, c, Math.min(totalLocal, c + 1));
+          const rect = r.getBoundingClientRect();
+          if (!rect || (rect.width === 0 && rect.height === 0)) continue;
+          const ax = rect.left - pageRect.left;
+          const ay = rect.top - pageRect.top;
+          const d = Math.hypot(itemCenterX - ax, itemCenterY - ay);
+          if (d < bestDist) {
+            bestDist = d;
+            bestLocalChar = c;
+            bestAnchorPt = { x: ax, y: ay };
+          }
+        } catch (_) {}
+      }
+
+      item.anchorCharOffset = baseGlobalOffset + bestLocalChar;
+      if (bestAnchorPt) {
+        item.anchorOffsetX = Math.round(item.x - bestAnchorPt.x);
+        item.anchorOffsetY = Math.round(item.y - bestAnchorPt.y);
+      } else {
+        item.anchorOffsetX = 0;
+        item.anchorOffsetY = 0;
+      }
+    }
+
+    function redistributeAnchoredItemsAcrossPages() {
+      if (!bookState) return;
+      const prefix = getCumulativeTextLengthsBeforePage();
+      const totalChars = prefix[prefix.length - 1] || 0;
+      const allItemsWithOrigin = [];
+
+      bookState.pages.forEach((p, pIdx) => {
+        (p.items || []).forEach(it => {
+          allItemsWithOrigin.push({ item: it, prevPage: pIdx });
+        });
+        p.items = [];
+      });
+
+      allItemsWithOrigin.forEach(({ item, prevPage }) => {
+        if (typeof item.anchorCharOffset !== 'number' || totalChars === 0) {
+          const targetIdx = Math.min(prevPage, bookState.pages.length - 1);
+          bookState.pages[targetIdx].items.push(item);
+          return;
+        }
+
+        const clampedGlobal = Math.max(0, Math.min(item.anchorCharOffset, Math.max(0, totalChars - 1)));
+        let targetPage = 0;
+        for (let i = 0; i < bookState.pages.length; i++) {
+          const start = prefix[i];
+          const end = prefix[i + 1];
+          if (clampedGlobal >= start && (clampedGlobal < end || i === bookState.pages.length - 1)) {
+            targetPage = i;
+            break;
+          }
+        }
+
+        item._needsAnchorPositionSync = true;
+        bookState.pages[targetPage].items.push(item);
+      });
+    }
+
+    function syncVisibleAnchoredItemsPositions() {
+      if (!bookState) return;
+      const prefix = getCumulativeTextLengthsBeforePage();
+      document.querySelectorAll('#pagesStage .book-page').forEach(pageEl => {
+        const pIdx = Number(pageEl.dataset.pageIndex);
+        if (!Number.isFinite(pIdx) || !bookState.pages[pIdx]) return;
+        const container = pageEl.querySelector('.items-layer');
+        const nodes = container ? container.querySelectorAll('.sticker-item') : [];
+        const items = bookState.pages[pIdx].items || [];
+
+        items.forEach((item, idx) => {
+          const wrapper = nodes[idx];
+          if (!wrapper) return;
+          if (typeof item.anchorCharOffset === 'number' && typeof item.anchorOffsetX === 'number') {
+            const localChar = item.anchorCharOffset - (prefix[pIdx] || 0);
+            const pt = getAnchorRectInPage(pageEl, localChar);
+            if (pt) {
+              item.x = Math.round(pt.x + item.anchorOffsetX);
+              item.y = Math.round(pt.y + item.anchorOffsetY);
+              clampToPageBounds(item, container);
+              wrapper.style.left = `${item.x}px`;
+              wrapper.style.top = `${item.y}px`;
+            }
+          }
+          delete item._needsAnchorPositionSync;
+        });
+      });
+    }
+
+    function captureGlobalSelectionOffsets() {
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return null;
+      const range = sel.getRangeAt(0);
+      const containerEl = range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+        ? range.commonAncestorContainer
+        : range.commonAncestorContainer.parentElement;
+      const ed = containerEl?.closest?.('.handwriting-editor');
+      if (!ed) return null;
+      const pIdx = Number(ed.closest('.book-page')?.dataset.pageIndex);
+      if (!Number.isFinite(pIdx)) return null;
+
+      const local = computeCharOffsets(ed, range);
+      if (!local) return null;
+      const prefix = getCumulativeTextLengthsBeforePage();
+      const base = prefix[pIdx] || 0;
+      const totalLocal = getEditorPlainLength(ed);
+      const isAtTrailingNewline = local.end === totalLocal && /(<br\s*\/?>\s*){1,2}$/i.test(ed.innerHTML.trim());
+      return {
+        start: base + local.start,
+        end: base + local.end,
+        fromPageIndex: pIdx,
+        atTrailingNewline: isAtTrailingNewline
+      };
+    }
+
+    function restoreGlobalSelectionOffsets(globalSel) {
+      if (!globalSel || !bookState) return;
+      const prefix = getCumulativeTextLengthsBeforePage();
+      const totalChars = prefix[prefix.length - 1] || 0;
+      const targetChar = Math.max(0, Math.min(globalSel.end, totalChars));
+
+      let targetPage = 0;
+      let resolved = false;
+
+      if (globalSel.atTrailingNewline && typeof globalSel.fromPageIndex === 'number') {
+        const candidateNext = Math.min(globalSel.fromPageIndex + 1, bookState.pages.length - 1);
+        if ((prefix[candidateNext] || 0) === targetChar) {
+          targetPage = candidateNext;
+          resolved = true;
+        }
+      }
+
+      if (!resolved && typeof globalSel.fromPageIndex === 'number') {
+        const fIdx = Math.max(0, Math.min(globalSel.fromPageIndex, bookState.pages.length - 1));
+        const fStart = prefix[fIdx] || 0;
+        const fEnd = prefix[fIdx + 1] ?? totalChars;
+        const fHasText = Boolean((bookState.pages[fIdx]?.text || '').replace(/\u200B/g, '').trim());
+        if (fHasText && targetChar >= fStart && targetChar <= fEnd) {
+          targetPage = fIdx;
+          resolved = true;
+        }
+      }
+
+      if (!resolved) {
+        for (let i = 0; i < bookState.pages.length; i++) {
+          const start = prefix[i];
+          const end = prefix[i + 1];
+          if (targetChar >= start && targetChar < end) {
+            targetPage = i;
+            break;
+          }
+          if (targetChar === end && end > start) {
+            targetPage = i;
+            const nextHasText = (prefix[i + 2] || end) > end;
+            if (!nextHasText) break;
+          }
+        }
+      }
+
+      activePageIndex = targetPage;
+      const desiredSpread = isMobile ? targetPage : Math.floor(targetPage / 2);
+      if (bookState.currentSpread !== desiredSpread) {
+        bookState.currentSpread = desiredSpread;
+        renderSpread();
+      }
+
+      requestAnimationFrame(() => {
+        const ed = $('pagesStage')?.querySelector(`.book-page[data-page-index="${targetPage}"] .handwriting-editor`);
+        if (!ed) return;
+        const pageBase = prefix[targetPage] || 0;
+        const localStart = Math.max(0, globalSel.start - pageBase);
+        const localEnd = Math.max(localStart, globalSel.end - pageBase);
+        const totalLocal = getEditorPlainLength(ed);
+        const range = rangeFromCharOffset(ed, Math.min(localStart, totalLocal), Math.min(localEnd, totalLocal));
+        ed.focus();
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        savedEditorRange = range.cloneRange();
+        savedCharOffsets = { pageIndex: targetPage, start: localStart, end: localEnd };
+      });
+    }
+
+    function reflowBookLikeWord(options = {}) {
+      if (!bookState || isReflowing) return;
+      const {
+        fromPageIndex = 0,
+        toPageIndex = null,
+        keepPageIndex = null,
+        focusAtEnd = false,
+        preserveCursor = false
+      } = options;
+
+      isReflowing = true;
+      try {
+        ensurePagesArray();
+
+        document.querySelectorAll('#pagesStage .handwriting-editor').forEach(ed => {
+          const idx = Number(ed.closest('.book-page')?.dataset.pageIndex);
+          if (!Number.isFinite(idx) || !bookState.pages[idx]) return;
+          bookState.pages[idx].html = ed.innerHTML;
+          bookState.pages[idx].text = (ed.innerText || '').replace(/\u200B/g, '');
+        });
+
+        const savedGlobalSel = preserveCursor ? captureGlobalSelectionOffsets() : null;
+        const startIdx = Math.max(0, Math.min(fromPageIndex, bookState.pages.length - 1));
+        const segmentEndIdx = toPageIndex !== null
+          ? Math.max(startIdx, Math.min(toPageIndex, bookState.pages.length - 1))
+          : findFlowSegmentEndPage(startIdx);
+
+        const meta = bookState.pages.map(p => ({
+          date: p.date,
+          align: p.align,
+          columns: p.columns,
+          drawingDataUrl: p.drawingDataUrl,
+          items: Array.isArray(p.items) ? p.items : [],
+          manualPageStart: Boolean(p.manualPageStart)
+        }));
+
+        const segmentHtml = collectContinuousHtml(startIdx, segmentEndIdx);
+        const blocks = normalizeHtmlIntoBlocks(segmentHtml);
+        const paginatedSegment = paginateBlocksIntoPages(blocks, startIdx);
+
+        const oldSpanCount = segmentEndIdx - startIdx + 1;
+        const newSpanCount = Math.max(1, paginatedSegment.length);
+        const deltaPages = newSpanCount - oldSpanCount;
+
+        const hasIndependentSectionsAfter = bookState.pages
+          .slice(segmentEndIdx + 1)
+          .some(p => Boolean(p.manualPageStart || (p.text || '').trim() || (p.items && p.items.length) || p.drawingDataUrl));
+
+        if (deltaPages > 0 && hasIndependentSectionsAfter) {
+          const insertPos = segmentEndIdx + 1;
+          const newPages = [];
+          const newMeta = [];
+          for (let k = 0; k < deltaPages; k++) {
+            newPages.push(createEmptyPage());
+            newMeta.push({ date: getTodayFormatted(), align: 'left', columns: 1, drawingDataUrl: null, items: [], manualPageStart: false });
+          }
+          bookState.pages.splice(insertPos, 0, ...newPages);
+          meta.splice(insertPos, 0, ...newMeta);
+        } else if (deltaPages < 0 && hasIndependentSectionsAfter) {
+          const shrinkCount = Math.abs(deltaPages);
+          const keepEnd = startIdx + newSpanCount - 1;
+          for (let rem = keepEnd + 1; rem <= segmentEndIdx; rem++) {
+            const orphanItems = meta[rem]?.items || [];
+            if (orphanItems.length) {
+              meta[keepEnd].items = (meta[keepEnd].items || []).concat(orphanItems);
+            }
+          }
+          bookState.pages.splice(keepEnd + 1, shrinkCount);
+          meta.splice(keepEnd + 1, shrinkCount);
+        }
+
+        const totalNeededPages = Math.max(DEFAULT_SHEETS * 2, startIdx + newSpanCount, bookState.pages.length);
+        while (bookState.pages.length < totalNeededPages) {
+          bookState.pages.push(createEmptyPage());
+          meta.push({ date: getTodayFormatted(), align: 'left', columns: 1, drawingDataUrl: null, items: [], manualPageStart: false });
+        }
+
+        const writeEnd = hasIndependentSectionsAfter ? (startIdx + newSpanCount - 1) : (bookState.pages.length - 1);
+        let visiblePagesChanged = deltaPages !== 0;
+        const visibleIndices = isMobile
+          ? [bookState.currentSpread]
+          : [bookState.currentSpread * 2, bookState.currentSpread * 2 + 1];
+
+        for (let i = startIdx; i <= writeEnd; i++) {
+          const rel = i - startIdx;
+          const nextHtml = rel < paginatedSegment.length ? paginatedSegment[rel] : '';
+          const m = meta[i] || {};
+          const prevHtml = bookState.pages[i]?.html || '';
+
+          if (visibleIndices.includes(i) && prevHtml !== nextHtml) {
+            visiblePagesChanged = true;
+          }
+
+          const tmp = document.createElement('div');
+          tmp.innerHTML = nextHtml;
+          bookState.pages[i] = {
+            text: (tmp.innerText || '').replace(/\u200B/g, ''),
+            html: nextHtml,
+            date: m.date || bookState.pages[i].date || getTodayFormatted(),
+            align: m.align || bookState.pages[i].align || 'left',
+            columns: m.columns || bookState.pages[i].columns || 1,
+            drawingDataUrl: m.drawingDataUrl ?? bookState.pages[i].drawingDataUrl ?? null,
+            items: Array.isArray(m.items) ? m.items : (bookState.pages[i].items || []),
+            manualPageStart: i === startIdx ? Boolean(m.manualPageStart) : false
+          };
+        }
+
+        let lastNonEmptyPage = DEFAULT_SHEETS * 2 - 1;
+        for (let i = bookState.pages.length - 1; i >= DEFAULT_SHEETS * 2; i--) {
+          const p = bookState.pages[i];
+          const hasText = Boolean((p.text || '').trim());
+          const hasItems = Array.isArray(p.items) && p.items.length > 0;
+          const hasDraw = Boolean(p.drawingDataUrl);
+          if (hasText || hasItems || hasDraw) {
+            lastNonEmptyPage = i;
+            break;
+          }
+        }
+        const targetSheets = Math.max(DEFAULT_SHEETS, Math.ceil((lastNonEmptyPage + 1) / 2));
+        bookState.sheetsCount = targetSheets;
+        bookState.pages.length = targetSheets * 2;
+
+        redistributeAnchoredItemsAcrossPages();
+
+        if (typeof keepPageIndex === 'number' && keepPageIndex >= 0 && !preserveCursor) {
+          activePageIndex = Math.min(keepPageIndex, bookState.pages.length - 1);
+          const nextSpread = isMobile ? activePageIndex : Math.floor(activePageIndex / 2);
+          if (bookState.currentSpread !== nextSpread) {
+            bookState.currentSpread = nextSpread;
+            visiblePagesChanged = true;
+          }
+        }
+
+        if (!$('bookWrapper').classList.contains('hidden') && !bookState.isClosed) {
+          if (visiblePagesChanged || focusAtEnd) {
+            renderSpread();
+          } else {
+            updateBookThickness();
+          }
+          requestAnimationFrame(() => syncVisibleAnchoredItemsPositions());
+
+          if (preserveCursor && savedGlobalSel) {
+            restoreGlobalSelectionOffsets(savedGlobalSel);
+          } else if (focusAtEnd) {
+            requestAnimationFrame(() => {
+              const ed = getActiveEditorElement();
+              if (!ed) return;
+              ed.focus();
+              const sel = window.getSelection();
+              const r = document.createRange();
+              r.selectNodeContents(ed);
+              r.collapse(false);
+              sel.removeAllRanges();
+              sel.addRange(r);
+            });
+          }
+        }
+      } finally {
+        isReflowing = false;
+      }
+    }
+
+    function scheduleReflow(opts = {}) {
+      clearTimeout(reflowTimer);
+      reflowTimer = setTimeout(() => {
+        reflowBookLikeWord(opts);
+        triggerAutoSave();
+      }, 60);
+    }
+
+    // =========================================================================
+    // HISTORIAL DESHACER / REHACER (Ctrl+Z / Ctrl+Y)
+    // =========================================================================
+    const undoStack = [];
+    const redoStack = [];
+    let lastUndoPushAt = 0;
+    let undoSuspended = false;
+
+    function clonePagesSnapshot() {
+      if (!bookState) return null;
+      return {
+        pages: bookState.pages.map(p => ({
+          html: p.html || '',
+          text: p.text || '',
+          date: p.date,
+          align: p.align,
+          columns: p.columns,
+          drawingDataUrl: p.drawingDataUrl,
+          manualPageStart: Boolean(p.manualPageStart),
+          items: JSON.parse(JSON.stringify(p.items || []))
+        })),
+        sheetsCount: bookState.sheetsCount,
+        currentSpread: bookState.currentSpread,
+        activePageIndex,
+        fontSize: bookState.fontSize,
+        fontFamily: bookState.fontFamily,
+        inkColor: bookState.inkColor
+      };
+    }
+
+    function pushUndoSnapshot(force = false) {
+      if (!bookState || undoSuspended || bookState.readOnly) return;
+      const now = Date.now();
+      if (!force && now - lastUndoPushAt < 700 && undoStack.length) return;
+      lastUndoPushAt = now;
+      const snap = clonePagesSnapshot();
+      if (!snap) return;
+      const json = JSON.stringify(snap);
+      if (undoStack.length && undoStack[undoStack.length - 1] === json) return;
+      undoStack.push(json);
+      if (undoStack.length > 60) undoStack.shift();
+      redoStack.length = 0;
+    }
+
+    function applySnapshot(json) {
+      if (!bookState || !json) return;
+      let snap;
+      try { snap = JSON.parse(json); } catch (_) { return; }
+      undoSuspended = true;
+      isReflowing = true;
+      try {
+        bookState.pages = (snap.pages || []).map(p => ({
+          html: p.html || '',
+          text: p.text || '',
+          date: p.date || getTodayFormatted(),
+          align: p.align || 'left',
+          columns: p.columns || 1,
+          drawingDataUrl: p.drawingDataUrl || null,
+          manualPageStart: Boolean(p.manualPageStart),
+          items: Array.isArray(p.items) ? p.items : []
+        }));
+        bookState.sheetsCount = snap.sheetsCount || bookState.sheetsCount;
+        bookState.fontSize = snap.fontSize || bookState.fontSize;
+        bookState.fontFamily = snap.fontFamily || bookState.fontFamily;
+        bookState.inkColor = snap.inkColor || bookState.inkColor;
+        ensurePagesArray();
+        activePageIndex = Number.isFinite(snap.activePageIndex) ? snap.activePageIndex : activePageIndex;
+        bookState.currentSpread = Number.isFinite(snap.currentSpread) ? snap.currentSpread : bookState.currentSpread;
+        applyBookVisualSettings();
+        if (!$('bookWrapper').classList.contains('hidden') && !bookState.isClosed) {
+          renderSpread();
+        }
+        triggerAutoSave();
+      } finally {
+        isReflowing = false;
+        undoSuspended = false;
+      }
+    }
+
+    function performUndo() {
+      if (!bookState || bookState.readOnly) return;
+      if (!undoStack.length) {
+        showToast('Nada que deshacer');
+        return;
+      }
+      const current = JSON.stringify(clonePagesSnapshot());
+      redoStack.push(current);
+      const prev = undoStack.pop();
+      applySnapshot(prev);
+      showToast('Deshacer');
+    }
+
+    function performRedo() {
+      if (!bookState || bookState.readOnly) return;
+      if (!redoStack.length) {
+        showToast('Nada que rehacer');
+        return;
+      }
+      const current = JSON.stringify(clonePagesSnapshot());
+      undoStack.push(current);
+      const next = redoStack.pop();
+      applySnapshot(next);
+      showToast('Rehacer');
+    }
+
+    function focusEditorAt(pageIndex, atEnd = true) {
+      activePageIndex = pageIndex;
+      if (isMobile) bookState.currentSpread = pageIndex;
+      else bookState.currentSpread = Math.floor(pageIndex / 2);
+      renderSpread();
+      requestAnimationFrame(() => {
+        const ed = $('pagesStage')?.querySelector(`.book-page[data-page-index="${pageIndex}"] .handwriting-editor`);
+        if (!ed) return;
+        ed.focus();
+        const sel = window.getSelection();
+        const r = document.createRange();
+        r.selectNodeContents(ed);
+        r.collapse(!atEnd);
+        sel.removeAllRanges();
+        sel.addRange(r);
+      });
+    }
+
+    function previousPageHasFreeSpace(pageIndex) {
+      if (!bookState || pageIndex <= 0) return false;
+      const prev = bookState.pages[pageIndex - 1];
+      if (!prev) return false;
+      const prevText = (prev.text || '').replace(/\u200B/g, '').trim();
+      if (!prevText) return true;
+      const metrics = getPageLayoutMetrics(pageIndex - 1);
+      const probe = createMeasureProbe(metrics.w, metrics.h, metrics);
+      probe.innerHTML = prev.html || `<p>${escapeHtmlText(prevText)}</p>`;
+      const freePx = probe.clientHeight - probe.scrollHeight;
+      probe.remove();
+      return freePx > 36;
+    }
+
+    // Reflujo bidireccional en tiempo real (al escribir o borrar):
+    // - Si se desborda la página actual, envía únicamente lo que ya no cabe hacia la siguiente
+    //   y mantiene el cursor en la posición donde el usuario está escribiendo.
+    // - Si se borra en una página y hay contenido en páginas siguientes, atrae suavemente el texto
+    //   de las páginas siguientes para llenar el hueco en la página actual.
+    function onPageTextChanged(pageIndex, editor) {
+      if (!bookState || bookState.readOnly || isReflowing) return;
+
+      const prevHtml = bookState.pages[pageIndex]?.html || '';
+      const prevText = bookState.pages[pageIndex]?.text || '';
+      const newHtml = editor.innerHTML;
+      const newText = (editor.innerText || '').replace(/\u200B/g, '');
+      bookState.pages[pageIndex].html = newHtml;
+      bookState.pages[pageIndex].text = newText;
+
+      const overflows = editorOverflows(editor) || (editor.scrollWidth > editor.clientWidth + 2);
+      const hasAnySubsequentText = bookState.pages
+        .slice(pageIndex + 1)
+        .some(p => Boolean((p.text || '').replace(/\u200B/g, '').trim()));
+
+      // 1) Solo cuando esta hoja realmente agota su espacio / desborda, pasar el excedente a la siguiente hoja
+      if (overflows) {
+        reflowBookLikeWord({
+          fromPageIndex: pageIndex,
+          preserveCursor: true
+        });
+        triggerAutoSave();
+        return;
+      }
+
+      // 2) Solo cuando se borra contenido en esta hoja y hay texto en hojas siguientes, atraer el excedente
+      const contentShrank = newText.length < prevText.length;
+      if (contentShrank && hasAnySubsequentText) {
+        clearTimeout(reflowTimer);
+        reflowBookLikeWord({
+          fromPageIndex: pageIndex,
+          preserveCursor: true
+        });
+        triggerAutoSave();
+        return;
+      }
+
+      requestAnimationFrame(() => syncVisibleAnchoredItemsPositions());
+      triggerAutoSave();
+    }
+
+    function overflowEditorToNextPage(editor, pageIndex) {
+      onPageTextChanged(pageIndex, editor);
+      return true;
+    }
+
+    function applyStyleToEntireBook(stylePatch) {
+      if (!bookState || bookState.readOnly) return;
+      pushUndoSnapshot(true);
+
+      document.querySelectorAll('#pagesStage .handwriting-editor').forEach(ed => {
+        const idx = Number(ed.closest('.book-page')?.dataset.pageIndex);
+        if (Number.isFinite(idx) && bookState.pages[idx]) {
+          bookState.pages[idx].html = ed.innerHTML;
+          bookState.pages[idx].text = (ed.innerText || '').replace(/\u200B/g, '');
+        }
+      });
+
+      const wasBookWide = bookWideSelection;
+      const isColorOnly = stylePatch.color !== undefined
+        && stylePatch.fontFamily === undefined
+        && stylePatch.fontSize === undefined;
+
+      // Aplicar el estilo en cada página preservando su distribución de hojas
+      bookState.pages.forEach(p => {
+        const hasHtml = Boolean(p.html && String(p.html).trim());
+        const hasText = Boolean(p.text && String(p.text).trim());
+        if (!hasHtml && !hasText) return;
+
+        const box = document.createElement('div');
+        box.innerHTML = hasHtml ? p.html : `<p style="margin:0.18em 0;">${escapeHtmlText(p.text)}</p>`;
+
+        const walker = document.createTreeWalker(box, NodeFilter.SHOW_ELEMENT, null);
+        let n;
+        const elements = [];
+        while ((n = walker.nextNode())) elements.push(n);
+
+        [box, ...elements].forEach(el => {
+          if (stylePatch.fontFamily !== undefined) el.style.fontFamily = stylePatch.fontFamily;
+          if (stylePatch.fontSize !== undefined) el.style.fontSize = `${stylePatch.fontSize}px`;
+          if (stylePatch.color !== undefined) {
+            el.style.color = stylePatch.color;
+            if (el.removeAttribute) el.removeAttribute('color');
+            if (el.tagName === 'LI') {
+              el.style.setProperty('--marker-color', stylePatch.color);
+            }
+          }
+        });
+
+        p.html = box.innerHTML;
+        p.text = (box.innerText || '').replace(/\u200B/g, '');
+      });
+
+      if (stylePatch.fontFamily !== undefined) {
+        bookState.fontFamily = stylePatch.fontFamily;
+        document.documentElement.style.setProperty('--current-font', stylePatch.fontFamily);
+        currentTypingStyle.fontFamily = stylePatch.fontFamily;
+      }
+      if (stylePatch.fontSize !== undefined) {
+        bookState.fontSize = stylePatch.fontSize;
+        document.documentElement.style.setProperty('--current-font-size', `${stylePatch.fontSize}px`);
+        currentTypingStyle.fontSize = stylePatch.fontSize;
+      }
+      if (stylePatch.color !== undefined) {
+        bookState.inkColor = stylePatch.color;
+        document.documentElement.style.setProperty('--current-ink', stylePatch.color);
+        currentTypingStyle.color = stylePatch.color;
+      }
+
+      if (isColorOnly) {
+        // Cambiar color no altera el espacio ni los saltos de hoja: mantener cada palabra en su hoja
+        if (!$('bookWrapper').classList.contains('hidden') && !bookState.isClosed) {
+          renderSpread();
+        }
+      } else {
+        reflowBookLikeWord({ fromPageIndex: 0, keepPageIndex: activePageIndex, focusAtEnd: false });
+      }
+      setBookWideSelectionVisual(wasBookWide);
+      triggerAutoSave();
     }
 
     function updateBookThickness() {
@@ -5045,7 +7287,6 @@
       const cols = page.columns || 1;
       $('columnsLabel').textContent = `${cols} Col${cols > 1 ? 's' : ''}`;
 
-      // Actualizar estado activo de botones de formato (Negrita, Cursiva, Subrayado, Tachado, Viñetas)
       document.querySelectorAll('.fmt-cmd-btn').forEach(btn => {
         const cmd = btn.dataset.cmd;
         if (!cmd || cmd === 'indent' || cmd === 'outdent') return;
@@ -5090,7 +7331,7 @@
     function buildPageElement(pageIndex, sideClass) {
       const pageData = bookState.pages[pageIndex] || createEmptyPage();
       const totalPages = bookState.sheetsCount * 2;
-      const sheetNumber = Math.floor(pageIndex / 2) + 1;
+      const pageNumber = pageIndex + 1;
       const readOnly = Boolean(bookState.readOnly);
 
       const pageEl = document.createElement('div');
@@ -5104,7 +7345,7 @@
       const header = document.createElement('div');
       header.className = 'page-header';
       const sheetSpan = document.createElement('span');
-      sheetSpan.textContent = `Hoja ${sheetNumber} de ${bookState.sheetsCount}`;
+      sheetSpan.textContent = `Hoja ${pageNumber} de ${totalPages}`;
 
       const dateSpan = document.createElement('span');
       dateSpan.className = 'editable-date';
@@ -5135,10 +7376,102 @@
       applyEditorColumnsStyle(editor, pageData.columns || 1);
 
       if (!readOnly) {
+        editor.addEventListener('pointerdown', () => {
+          if (bookWideSelection) setBookWideSelectionVisual(false);
+        });
         editor.addEventListener('focus', () => {
           activePageIndex = pageIndex;
-          saveSelectionIfInsideEditor(editor);
+          currentEditingPageIndex = pageIndex;
+          if (!bookWideSelection) {
+            saveSelectionIfInsideEditor(editor);
+          }
           syncToolbarWithActivePage();
+        });
+        editor.addEventListener('beforeinput', () => {
+          if (bookWideSelection) setBookWideSelectionVisual(false);
+          pushUndoSnapshot(false);
+        });
+        editor.addEventListener('keydown', e => {
+          // Tecla Intro (Enter): saltar a la siguiente línea con una sola pulsación
+          if (e.key === 'Enter' && !e.shiftKey) {
+            const sel = window.getSelection();
+            if (sel && sel.rangeCount > 0) {
+              const r = sel.getRangeAt(0);
+              const nodeEl = r.startContainer.nodeType === Node.ELEMENT_NODE ? r.startContainer : r.startContainer.parentElement;
+              const insideList = nodeEl?.closest?.('li');
+              if (!insideList) {
+                e.preventDefault();
+                pushUndoSnapshot(true);
+                r.deleteContents();
+                const br1 = document.createElement('br');
+                r.insertNode(br1);
+                const br2 = document.createElement('br');
+                br1.parentNode.insertBefore(br2, br1.nextSibling);
+                const nextCaret = document.createRange();
+                nextCaret.setStartAfter(br1);
+                nextCaret.collapse(true);
+                sel.removeAllRanges();
+                sel.addRange(nextCaret);
+                saveSelectionIfInsideEditor(editor);
+
+                bookState.pages[pageIndex].html = editor.innerHTML;
+                bookState.pages[pageIndex].text = (editor.innerText || '').replace(/\u200B/g, '');
+                if (editorOverflows(editor)) {
+                  reflowBookLikeWord({ fromPageIndex: pageIndex, preserveCursor: true });
+                }
+                triggerAutoSave();
+                return;
+              }
+            }
+          }
+
+          // Backspace en cualquier página cuando hay texto en páginas siguientes: asegurar reflujo hacia arriba
+          if (e.key === 'Backspace') {
+            const hasNextText = bookState.pages.slice(pageIndex + 1).some(p => Boolean((p.text || '').replace(/\u200B/g, '').trim()));
+            if (hasNextText) {
+              setTimeout(() => {
+                if (!isReflowing) {
+                  reflowBookLikeWord({ fromPageIndex: pageIndex, preserveCursor: true });
+                  triggerAutoSave();
+                }
+              }, 20);
+            }
+          }
+
+          // Backspace al inicio absoluto de una página > 0: fusionar con el final de la página anterior como en Word
+          if (e.key === 'Backspace' && pageIndex > 0) {
+            const sel = window.getSelection();
+            if (sel && sel.rangeCount > 0 && sel.isCollapsed) {
+              const r = sel.getRangeAt(0);
+              const pre = r.cloneRange();
+              pre.selectNodeContents(editor);
+              pre.setEnd(r.startContainer, r.startOffset);
+              if (pre.toString().replace(/\u200B/g, '').length === 0) {
+                const prevPage = bookState.pages[pageIndex - 1];
+                if (prevPage && (prevPage.text || '').length > 0) {
+                  e.preventDefault();
+                  pushUndoSnapshot(true);
+                  const prefix = getCumulativeTextLengthsBeforePage();
+                  const joinCharOffset = Math.max(0, (prefix[pageIndex] || 1) - 1);
+                  // Eliminar el último carácter o salto de la página anterior y refluir
+                  const prevBox = document.createElement('div');
+                  prevBox.innerHTML = prevPage.html || '';
+                  const prevLen = getEditorPlainLength(prevBox);
+                  if (prevLen > 0) {
+                    try {
+                      rangeFromCharOffset(prevBox, prevLen - 1, prevLen).deleteContents();
+                      prevPage.html = prevBox.innerHTML;
+                      prevPage.text = (prevBox.innerText || '').replace(/\u200B/g, '');
+                    } catch (_) {}
+                  }
+                  bookState.pages[pageIndex].manualPageStart = false;
+                  reflowBookLikeWord({ fromPageIndex: pageIndex - 1 });
+                  restoreGlobalSelectionOffsets({ start: joinCharOffset, end: joinCharOffset });
+                  triggerAutoSave();
+                }
+              }
+            }
+          }
         });
         editor.addEventListener('keyup', () => {
           activePageIndex = pageIndex;
@@ -5147,7 +7480,10 @@
         });
         editor.addEventListener('mouseup', () => {
           activePageIndex = pageIndex;
-          saveSelectionIfInsideEditor(editor);
+          const sel = window.getSelection();
+          if (sel && !sel.isCollapsed && !bookWideSelection) {
+            saveSelectionIfInsideEditor(editor);
+          }
           syncToolbarWithActivePage();
         });
         editor.addEventListener('input', () => {
@@ -5166,10 +7502,8 @@
             }
           }
           saveSelectionIfInsideEditor(editor);
-          bookState.pages[pageIndex].html = editor.innerHTML;
-          bookState.pages[pageIndex].text = editor.innerText.replace(/\u200B/g, '');
-          fitPageText(editor);
-          triggerAutoSave();
+          editor.style.zoom = '1';
+          onPageTextChanged(pageIndex, editor);
         });
       }
       pageEl.appendChild(editor);
@@ -5196,7 +7530,11 @@
         syncToolbarWithActivePage();
       });
 
-      requestAnimationFrame(() => fitPageText(editor));
+      syncRuledLineHeight(editor);
+      requestAnimationFrame(() => {
+        fitPageText(editor);
+        syncRuledLineHeight(editor);
+      });
       return pageEl;
     }
 
@@ -5221,9 +7559,17 @@
         stage.appendChild(buildPageElement(leftIdx + 1, 'page-right'));
       }
 
+      if (bookWideSelection) {
+        document.querySelectorAll('#pagesStage .handwriting-editor').forEach(ed => {
+          ed.classList.add('book-wide-selected');
+        });
+      }
       syncToolbarWithActivePage();
       updateBookThickness();
-      requestAnimationFrame(() => fitAllVisiblePages());
+      requestAnimationFrame(() => {
+        fitAllVisiblePages();
+        syncVisibleAnchoredItemsPositions();
+      });
     }
 
     function setBookClosed(closed) {
@@ -5242,6 +7588,7 @@
         if (!bookState.readOnly) $('floatingDock').classList.remove('collapsed');
         renderSpread();
       }
+      persistActiveSession();
       triggerAutoSave();
     }
 
@@ -5300,6 +7647,7 @@
       setTimeout(() => {
         bookState.currentSpread += (direction === 'next' ? 1 : -1);
         renderSpread();
+        persistActiveSession();
         triggerAutoSave();
         flipSheet.remove();
         isAnimating = false;
@@ -5312,36 +7660,68 @@
         if (e.key === 'ArrowRight') setVisibleProfile(activeCardIndex + 1);
         return;
       }
+
+      // Ctrl+A → Seleccionar todo el libro | Ctrl+Z → Deshacer | Ctrl+Y → Rehacer
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && bookState && !$('bookWrapper').classList.contains('hidden') && !document.querySelector('.modal-overlay.active')) {
+        const key = (e.key || '').toLowerCase();
+        if (key === 'a') {
+          const activeEl = document.activeElement;
+          if (activeEl && activeEl.classList && activeEl.classList.contains('handwriting-editor')) {
+            e.preventDefault();
+            e.stopPropagation();
+            selectAllEditorText();
+            return;
+          }
+        }
+        if (key === 'z' && !e.shiftKey) {
+          e.preventDefault();
+          e.stopPropagation();
+          performUndo();
+          return;
+        }
+        if (key === 'y' || (key === 'z' && e.shiftKey)) {
+          e.preventDefault();
+          e.stopPropagation();
+          performRedo();
+          return;
+        }
+      }
+
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
       if (!bookState || $('bookWrapper').classList.contains('hidden')) return;
       if (document.querySelector('.modal-overlay.active')) return;
 
       const activeEl = document.activeElement;
       const isEditing = activeEl && (activeEl.isContentEditable || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'INPUT');
-      if (!isEditing || e.ctrlKey || e.metaKey || activeEl.textContent.trim().length === 0) {
+      if (!isEditing || e.altKey || e.ctrlKey || e.metaKey || activeEl.textContent.trim().length === 0) {
         e.preventDefault();
         turnPage(e.key === 'ArrowRight' ? 'next' : 'prev');
       }
     }, true);
 
-    function bindDoubleTapEdge(el, dir) {
+    function bindEdgeNavigation(el, dir) {
+      if (!el) return;
       let lastTap = 0;
-      el.addEventListener('pointerup', e => {
+      el.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return;
         const now = Date.now();
-        if (now - lastTap < 350) {
-          e.preventDefault();
-          const r = document.createElement('div');
-          r.className = 'tap-ripple';
-          r.style.left = `${e.clientX}px`; r.style.top = `${e.clientY}px`;
-          document.body.appendChild(r);
-          setTimeout(() => r.remove(), 600);
-          turnPage(dir);
+        if (now - lastTap < 420) {
           lastTap = 0;
-        } else lastTap = now;
+          return;
+        }
+        lastTap = now;
+        const r = document.createElement('div');
+        r.className = 'tap-ripple';
+        r.style.left = `${e.clientX}px`;
+        r.style.top = `${e.clientY}px`;
+        document.body.appendChild(r);
+        setTimeout(() => r.remove(), 600);
+        turnPage(dir);
       });
     }
-    bindDoubleTapEdge($('edgeLeft'), 'prev');
-    bindDoubleTapEdge($('edgeRight'), 'next');
+    bindEdgeNavigation($('edgeLeft'), 'prev');
+    bindEdgeNavigation($('edgeRight'), 'next');
 
     function updateEraserRing(clientX, clientY, visible) {
       const ring = $('eraserRingCursor');
@@ -5393,7 +7773,6 @@
         const pt = { x: e.clientX - rect.left, y: e.clientY - rect.top };
         points = [pt];
 
-        // Borrar o marcar inmediatamente desde el primer toque sin necesidad de arrastrar lejos
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         if (eraserMode) {
@@ -5470,20 +7849,75 @@
     }
 
     function clampToPageBounds(item, container) {
-      const pad = 8;
-      const maxW = Math.max(80, container.clientWidth - pad * 2);
-      const maxH = Math.max(80, container.clientHeight - pad * 2);
-      item.width = Math.min(Math.max(70, item.width), maxW);
-      item.height = Math.min(Math.max(70, item.height), maxH);
-      item.x = Math.min(Math.max(pad, item.x), Math.max(pad, container.clientWidth - item.width - pad));
-      item.y = Math.min(Math.max(pad, item.y), Math.max(pad, container.clientHeight - item.height - pad));
+      if (!container) return;
+      const cw = container.clientWidth;
+      const ch = container.clientHeight;
+      if (cw < 40 || ch < 40) return;
+
+      const pad = 4;
+      const minSize = 56;
+      const maxW = Math.max(minSize, cw - pad * 2);
+      const maxH = Math.max(minSize, ch - pad * 2);
+      item.width = Math.min(Math.max(minSize, Number(item.width) || minSize), maxW);
+      item.height = Math.min(Math.max(minSize, Number(item.height) || minSize), maxH);
+
+      const maxX = Math.max(pad, cw - item.width - pad);
+      const maxY = Math.max(pad, ch - item.height - pad);
+      item.x = Math.min(Math.max(pad, Number(item.x) || pad), maxX);
+      item.y = Math.min(Math.max(pad, Number(item.y) || pad), maxY);
+    }
+
+    function startItemDrag(wrapper, item, container, pointerEvent) {
+      if (!wrapper || !item || !container) return;
+      isDraggingMediaItem = true;
+      pendingLocalChanges = true;
+      lastLocalSaveTimestamp = Date.now();
+      document.querySelectorAll('.sticker-item').forEach(el => el.classList.remove('selected', 'is-dragging'));
+      wrapper.classList.add('selected', 'is-dragging');
+
+      const sX = pointerEvent.clientX;
+      const sY = pointerEvent.clientY;
+      const oX = Number(item.x) || 0;
+      const oY = Number(item.y) || 0;
+      const pointerId = pointerEvent.pointerId;
+
+      try { wrapper.setPointerCapture(pointerId); } catch (_) {}
+
+      const onM = ev => {
+        item.x = oX + (ev.clientX - sX);
+        item.y = oY + (ev.clientY - sY);
+        clampToPageBounds(item, container);
+        wrapper.style.left = `${item.x}px`;
+        wrapper.style.top = `${item.y}px`;
+      };
+      const onU = () => {
+        try { wrapper.releasePointerCapture(pointerId); } catch (_) {}
+        wrapper.removeEventListener('pointermove', onM);
+        wrapper.removeEventListener('pointerup', onU);
+        wrapper.removeEventListener('pointercancel', onU);
+        wrapper.classList.remove('is-dragging');
+        isDraggingMediaItem = false;
+        clampToPageBounds(item, container);
+        wrapper.style.left = `${item.x}px`;
+        wrapper.style.top = `${item.y}px`;
+        // Actualizar el ancla al párrafo/texto más cercano donde el usuario soltó el objeto
+        const pageEl = container.closest('.book-page');
+        const pIdx = Number(pageEl?.dataset.pageIndex ?? activePageIndex);
+        bindItemAnchorToNearestText(item, pIdx, pageEl);
+        triggerAutoSave();
+      };
+      wrapper.addEventListener('pointermove', onM);
+      wrapper.addEventListener('pointerup', onU);
+      wrapper.addEventListener('pointercancel', onU);
     }
 
     function createDraggable3DNode(item, pageIndex, container, readOnly) {
       const wrapper = document.createElement('div');
       wrapper.className = 'sticker-item';
-      wrapper.style.left = `${item.x}px`; wrapper.style.top = `${item.y}px`;
-      wrapper.style.width = `${item.width}px`; wrapper.style.height = `${item.height}px`;
+      wrapper.style.left = `${item.x}px`;
+      wrapper.style.top = `${item.y}px`;
+      wrapper.style.width = `${item.width}px`;
+      wrapper.style.height = `${item.height}px`;
       wrapper.style.transform = `rotate(${item.rotation || 0}deg)`;
 
       if (item.type === 'sticker') {
@@ -5492,6 +7926,13 @@
         const note = document.createElement('div');
         note.className = 'postit-note';
         note.style.backgroundColor = item.color || '#fef08a';
+
+        const handle = document.createElement('div');
+        handle.className = 'postit-drag-handle';
+        handle.title = 'Arrastra para mover el post-it';
+        handle.innerHTML = '<span></span>';
+        note.appendChild(handle);
+
         const ta = document.createElement('textarea');
         ta.className = 'postit-textarea';
         ta.placeholder = 'Nota rápida...';
@@ -5507,6 +7948,14 @@
         }
         note.appendChild(ta);
         wrapper.appendChild(note);
+
+        if (!readOnly) {
+          handle.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            startItemDrag(wrapper, item, container, e);
+          });
+        }
       } else if (item.type === 'video') {
         wrapper.innerHTML = `
           <div class="video-polaroid w-full h-full">
@@ -5536,70 +7985,88 @@
         wrapper.appendChild(rh); wrapper.appendChild(roth);
 
         wrapper.addEventListener('pointerdown', e => {
-          if (e.target === rh || e.target === roth || e.target.tagName === 'VIDEO' || e.target.tagName === 'TEXTAREA') return;
+          if (e.target === rh || e.target === roth) return;
+          if (e.target.tagName === 'VIDEO' || e.target.tagName === 'TEXTAREA') return;
+          if (e.target.closest && e.target.closest('.postit-drag-handle')) return;
+          if (e.target.closest && e.target.closest('.item-controls')) return;
+          e.preventDefault();
           e.stopPropagation();
-          document.querySelectorAll('.sticker-item').forEach(el => el.classList.remove('selected'));
-          wrapper.classList.add('selected');
-          const sX = e.clientX, sY = e.clientY, oX = item.x, oY = item.y;
-          wrapper.setPointerCapture(e.pointerId);
-          const onM = ev => {
-            item.x = oX + (ev.clientX - sX); item.y = oY + (ev.clientY - sY);
-            clampToPageBounds(item, container);
-            wrapper.style.left = `${item.x}px`; wrapper.style.top = `${item.y}px`;
-          };
-          const onU = ev => {
-            try { wrapper.releasePointerCapture(ev.pointerId); } catch (_) {}
-            wrapper.removeEventListener('pointermove', onM);
-            wrapper.removeEventListener('pointerup', onU);
-            triggerAutoSave();
-          };
-          wrapper.addEventListener('pointermove', onM);
-          wrapper.addEventListener('pointerup', onU);
+          startItemDrag(wrapper, item, container, e);
         });
 
         rh.addEventListener('pointerdown', e => {
+          e.preventDefault();
           e.stopPropagation();
-          const sX = e.clientX, sY = e.clientY, oW = item.width, oH = item.height;
-          rh.setPointerCapture(e.pointerId);
+          isDraggingMediaItem = true;
+          pendingLocalChanges = true;
+          lastLocalSaveTimestamp = Date.now();
+          const sX = e.clientX, sY = e.clientY, oW = item.width, oH = item.height, oX = item.x, oY = item.y;
+          const pointerId = e.pointerId;
+          try { rh.setPointerCapture(pointerId); } catch (_) {}
           const onM = ev => {
-            item.width = oW + (ev.clientX - sX); item.height = oH + (ev.clientY - sY);
+            item.width = oW + (ev.clientX - sX);
+            item.height = oH + (ev.clientY - sY);
+            item.x = oX;
+            item.y = oY;
             clampToPageBounds(item, container);
-            wrapper.style.width = `${item.width}px`; wrapper.style.height = `${item.height}px`;
+            wrapper.style.left = `${item.x}px`;
+            wrapper.style.top = `${item.y}px`;
+            wrapper.style.width = `${item.width}px`;
+            wrapper.style.height = `${item.height}px`;
           };
-          const onU = ev => {
-            try { rh.releasePointerCapture(ev.pointerId); } catch (_) {}
+          const onU = () => {
+            try { rh.releasePointerCapture(pointerId); } catch (_) {}
             rh.removeEventListener('pointermove', onM);
             rh.removeEventListener('pointerup', onU);
+            rh.removeEventListener('pointercancel', onU);
+            isDraggingMediaItem = false;
+            const pageEl = container.closest('.book-page');
+            const pIdx = Number(pageEl?.dataset.pageIndex ?? activePageIndex);
+            bindItemAnchorToNearestText(item, pIdx, pageEl);
             triggerAutoSave();
           };
           rh.addEventListener('pointermove', onM);
           rh.addEventListener('pointerup', onU);
+          rh.addEventListener('pointercancel', onU);
         });
 
         roth.addEventListener('pointerdown', e => {
+          e.preventDefault();
           e.stopPropagation();
+          isDraggingMediaItem = true;
+          pendingLocalChanges = true;
+          lastLocalSaveTimestamp = Date.now();
           const rect = wrapper.getBoundingClientRect();
           const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
-          roth.setPointerCapture(e.pointerId);
+          const pointerId = e.pointerId;
+          try { roth.setPointerCapture(pointerId); } catch (_) {}
           const onM = ev => {
             item.rotation = Math.round(Math.atan2(ev.clientY - cy, ev.clientX - cx) * (180 / Math.PI) - 135);
             wrapper.style.transform = `rotate(${item.rotation}deg)`;
           };
-          const onU = ev => {
-            try { roth.releasePointerCapture(ev.pointerId); } catch (_) {}
+          const onU = () => {
+            try { roth.releasePointerCapture(pointerId); } catch (_) {}
             roth.removeEventListener('pointermove', onM);
             roth.removeEventListener('pointerup', onU);
+            roth.removeEventListener('pointercancel', onU);
+            isDraggingMediaItem = false;
             triggerAutoSave();
           };
           roth.addEventListener('pointermove', onM);
           roth.addEventListener('pointerup', onU);
+          roth.addEventListener('pointercancel', onU);
         });
       }
 
       requestAnimationFrame(() => {
-        clampToPageBounds(item, container);
-        wrapper.style.left = `${item.x}px`; wrapper.style.top = `${item.y}px`;
-        wrapper.style.width = `${item.width}px`; wrapper.style.height = `${item.height}px`;
+        requestAnimationFrame(() => {
+          if (isDraggingMediaItem) return;
+          clampToPageBounds(item, container);
+          wrapper.style.left = `${item.x}px`;
+          wrapper.style.top = `${item.y}px`;
+          wrapper.style.width = `${item.width}px`;
+          wrapper.style.height = `${item.height}px`;
+        });
       });
 
       return wrapper;
@@ -5607,18 +8074,30 @@
 
     function insertMediaItem(type, payload = {}) {
       if (!bookState || bookState.readOnly) return;
-      bookState.pages[activePageIndex].items.push({
+      const stage = $('pagesStage');
+      const pageEl = stage ? stage.querySelector(`.book-page[data-page-index="${activePageIndex}"]`) : null;
+      const layer = pageEl ? pageEl.querySelector('.items-layer') : null;
+      const cw = layer ? layer.clientWidth : 400;
+      const ch = layer ? layer.clientHeight : 500;
+      const w = type === 'video' ? 220 : (type === 'postit' ? 160 : 165);
+      const h = type === 'video' ? 180 : (type === 'postit' ? 160 : 165);
+      const startX = Math.max(8, Math.min(cw - w - 8, Math.round(cw * 0.28 + Math.random() * Math.max(20, cw * 0.2))));
+      const startY = Math.max(8, Math.min(ch - h - 8, Math.round(ch * 0.22 + Math.random() * Math.max(20, ch * 0.18))));
+
+      const newItem = {
         id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         type,
         src: payload.src || '',
         text: payload.text || '',
         color: payload.color || '#fef08a',
-        x: 45 + Math.floor(Math.random() * 35),
-        y: 65 + Math.floor(Math.random() * 35),
-        width: type === 'video' ? 220 : 165,
-        height: type === 'video' ? 180 : 165,
+        x: startX,
+        y: startY,
+        width: w,
+        height: h,
         rotation: Math.floor(Math.random() * 10) - 5
-      });
+      };
+      bindItemAnchorToNearestText(newItem, activePageIndex, pageEl);
+      bookState.pages[activePageIndex].items.push(newItem);
       renderSpread();
       triggerAutoSave();
     }
@@ -5638,6 +8117,7 @@
       $('inkLetterIndicator').style.borderColor = baseInk;
       $('coverTitleText').textContent = bookState.coverTitle || 'NOIR';
       $('toggleLinesBtn').classList.toggle('active', Boolean(bookState.showLines));
+      syncRuledLineHeight();
       fitAllVisiblePages();
     }
 
@@ -5975,6 +8455,123 @@
       };
     });
 
+    function setBookWideSelectionVisual(active) {
+      bookWideSelection = Boolean(active);
+      document.querySelectorAll('#pagesStage .handwriting-editor').forEach(ed => {
+        ed.classList.toggle('book-wide-selected', bookWideSelection);
+      });
+    }
+
+    function selectAllEditorText() {
+      if (!bookState || bookState.readOnly) return;
+
+      // Guardar el contenido actual de los editores visibles
+      document.querySelectorAll('#pagesStage .handwriting-editor').forEach(ed => {
+        const idx = Number(ed.closest('.book-page')?.dataset.pageIndex);
+        if (Number.isFinite(idx) && bookState.pages[idx]) {
+          bookState.pages[idx].html = ed.innerHTML;
+          bookState.pages[idx].text = (ed.innerText || '').replace(/\u200B/g, '');
+        }
+      });
+
+      // Activar selección global de TODO el libro
+      setBookWideSelectionVisual(true);
+
+      // Seleccionar visualmente el texto de todas las páginas visibles sin perder bookWideSelection
+      const visibleEditors = Array.from(document.querySelectorAll('#pagesStage .handwriting-editor'));
+      if (visibleEditors.length > 0) {
+        const firstEd = visibleEditors[0];
+        const lastEd = visibleEditors[visibleEditors.length - 1];
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        try {
+          const fullVisibleRange = document.createRange();
+          fullVisibleRange.setStart(firstEd, 0);
+          fullVisibleRange.setEnd(lastEd, lastEd.childNodes.length);
+          sel.addRange(fullVisibleRange);
+        } catch (_) {
+          const r = document.createRange();
+          r.selectNodeContents(firstEd);
+          sel.addRange(r);
+        }
+      }
+
+      const totalPagesWithText = (bookState.pages || []).filter(p => (p.text || '').trim().length > 0).length;
+      showToast(`Todo el texto del libro seleccionado (${Math.max(1, totalPagesWithText)} pág.)`);
+    }
+
+    function applyFormatCommandToEntireBook(cmd) {
+      if (!bookState || bookState.readOnly) return;
+      pushUndoSnapshot(true);
+
+      document.querySelectorAll('#pagesStage .handwriting-editor').forEach(ed => {
+        const idx = Number(ed.closest('.book-page')?.dataset.pageIndex);
+        if (Number.isFinite(idx) && bookState.pages[idx]) {
+          bookState.pages[idx].html = ed.innerHTML;
+          bookState.pages[idx].text = (ed.innerText || '').replace(/\u200B/g, '');
+        }
+      });
+
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-100000px;top:0;visibility:hidden;';
+      host.contentEditable = 'true';
+      host.innerHTML = collectContinuousHtml(0);
+      document.body.appendChild(host);
+
+      const sel = window.getSelection();
+      const r = document.createRange();
+      r.selectNodeContents(host);
+      sel.removeAllRanges();
+      sel.addRange(r);
+
+      if (cmd === 'insertUnorderedList' || cmd === 'insertOrderedList') {
+        const listTag = cmd === 'insertUnorderedList' ? 'UL' : 'OL';
+        const blocks = normalizeHtmlIntoBlocks(host.innerHTML);
+        const listEl = document.createElement(listTag);
+        blocks.forEach(blk => {
+          if (blk.tagName === 'UL' || blk.tagName === 'OL') {
+            Array.from(blk.children).forEach(li => {
+              if (li.tagName === 'LI') listEl.appendChild(li.cloneNode(true));
+            });
+          } else if (blk.textContent.replace(/\u200B/g, '').trim()) {
+            const li = document.createElement('li');
+            li.innerHTML = blk.innerHTML;
+            listEl.appendChild(li);
+          }
+        });
+        host.innerHTML = '';
+        host.appendChild(listEl);
+      } else {
+        try {
+          document.execCommand('styleWithCSS', false, true);
+          document.execCommand(cmd, false, null);
+        } catch (_) {}
+      }
+
+      const resultHtml = host.innerHTML;
+      const resultText = host.innerText || '';
+      host.remove();
+
+      bookState.pages.forEach((p, i) => {
+        p.html = i === 0 ? resultHtml : '';
+        p.text = i === 0 ? resultText : '';
+        p.manualPageStart = false;
+      });
+
+      reflowBookLikeWord({ fromPageIndex: 0, keepPageIndex: activePageIndex, focusAtEnd: false });
+      setBookWideSelectionVisual(true);
+      triggerAutoSave();
+    }
+
+    $('selectAllTextBtn')?.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    $('selectAllTextBtn')?.addEventListener('click', e => {
+      e.preventDefault();
+      selectAllEditorText();
+    });
+
     $('fontSelector').addEventListener('pointerdown', () => {
       saveSelectionIfInsideEditor();
     });
@@ -5984,42 +8581,110 @@
     $('fontSelector').onchange = e => {
       if (!bookState || bookState.readOnly) return;
       const val = e.target.value;
+      if (bookWideSelection) {
+        applyStyleToEntireBook({ fontFamily: val });
+        $('fontSelector').value = val;
+        showToast('Fuente aplicada a todo el libro');
+        return;
+      }
       applyRichStyleToSelectionOrCursor({ fontFamily: val });
+      bookState.fontFamily = val;
+      document.documentElement.style.setProperty('--current-font', val);
+      // Tras cambiar fuente de un fragmento, refluir por si cambia el espacio
+      scheduleReflow({ keepPageIndex: activePageIndex });
     };
 
     $('fontDecBtn').onclick = () => {
       if (!bookState || bookState.readOnly) return;
-      const nextSize = Math.max(10, (Number(currentTypingStyle.fontSize) || 24) - 2);
+      const nextSize = Math.max(10, (Number(currentTypingStyle.fontSize) || bookState.fontSize || 24) - 2);
       $('fontSizeLabel').textContent = nextSize;
-      applyRichStyleToSelectionOrCursor({ fontSize: nextSize });
+      currentTypingStyle.fontSize = nextSize;
+      document.documentElement.style.setProperty('--current-font-size', `${nextSize}px`);
+      syncRuledLineHeight();
+      if (bookWideSelection) {
+        applyStyleToEntireBook({ fontSize: nextSize });
+        showToast(`Tamaño ${nextSize}px en todo el libro`);
+        return;
+      }
+      const editor = getActiveEditorElement();
+      const sel = window.getSelection();
+      if (editor && sel && !sel.isCollapsed && editor.contains(sel.anchorNode)) {
+        applyRichStyleToSelectionOrCursor({ fontSize: nextSize });
+      } else {
+        // Sin selección puntual: aplicar a todo el libro y redistribuir
+        applyStyleToEntireBook({ fontSize: nextSize });
+      }
     };
     $('fontIncBtn').onclick = () => {
       if (!bookState || bookState.readOnly) return;
-      const nextSize = Math.min(72, (Number(currentTypingStyle.fontSize) || 24) + 2);
+      const nextSize = Math.min(72, (Number(currentTypingStyle.fontSize) || bookState.fontSize || 24) + 2);
       $('fontSizeLabel').textContent = nextSize;
-      applyRichStyleToSelectionOrCursor({ fontSize: nextSize });
+      currentTypingStyle.fontSize = nextSize;
+      document.documentElement.style.setProperty('--current-font-size', `${nextSize}px`);
+      syncRuledLineHeight();
+      if (bookWideSelection) {
+        applyStyleToEntireBook({ fontSize: nextSize });
+        showToast(`Tamaño ${nextSize}px en todo el libro`);
+        return;
+      }
+      const editor = getActiveEditorElement();
+      const sel = window.getSelection();
+      if (editor && sel && !sel.isCollapsed && editor.contains(sel.anchorNode)) {
+        applyRichStyleToSelectionOrCursor({ fontSize: nextSize });
+      } else {
+        applyStyleToEntireBook({ fontSize: nextSize });
+      }
     };
 
     document.querySelectorAll('.align-btn').forEach(btn => {
       btn.onclick = () => {
         if (!bookState || bookState.readOnly) return;
         const al = btn.dataset.align;
+        if (bookWideSelection) {
+          pushUndoSnapshot(true);
+          bookState.pages.forEach(p => {
+            p.align = al;
+            if (p.html) {
+              const tmp = document.createElement('div');
+              tmp.innerHTML = p.html;
+              tmp.querySelectorAll('p, div, li, h1, h2, h3, h4').forEach(b => { b.style.textAlign = al; });
+              p.html = tmp.innerHTML;
+            }
+          });
+          setBookWideSelectionVisual(true);
+          renderSpread();
+          triggerAutoSave();
+          showToast('Alineación aplicada a todo el libro');
+          return;
+        }
         bookState.pages[activePageIndex].align = al;
         syncToolbarWithActivePage();
         const ed = $('pagesStage').querySelector(`.book-page[data-page-index="${activePageIndex}"] .handwriting-editor`);
-        if (ed) ed.style.textAlign = al;
+        if (ed) {
+          ed.style.textAlign = al;
+          // Aplicar también a bloques internos para que se vea el cambio en todo el texto
+          ed.querySelectorAll('p, div, li, h1, h2, h3, h4').forEach(block => {
+            block.style.textAlign = al;
+          });
+          bookState.pages[activePageIndex].html = ed.innerHTML;
+        }
         triggerAutoSave();
       };
     });
 
     $('columnsToggleBtn').onclick = () => {
       if (!bookState || bookState.readOnly) return;
+      pushUndoSnapshot(true);
       const cur = bookState.pages[activePageIndex].columns || 1;
       const next = cur >= 3 ? 1 : cur + 1;
       bookState.pages[activePageIndex].columns = next;
       syncToolbarWithActivePage();
       const ed = $('pagesStage').querySelector(`.book-page[data-page-index="${activePageIndex}"] .handwriting-editor`);
-      if (ed) { applyEditorColumnsStyle(ed, next); fitPageText(ed); }
+      if (ed) {
+        applyEditorColumnsStyle(ed, next);
+        fitPageText(ed);
+        onPageTextChanged(activePageIndex, ed);
+      }
       triggerAutoSave();
     };
 
@@ -6027,6 +8692,8 @@
     const captureSelectionBeforeColorDialog = () => {
       isPickingColor = true;
       activeColorTargetSpan = null;
+      activeColorTargetLis = [];
+      if (bookWideSelection) return;
       const r = cloneValidEditorRange();
       if (r) {
         capturedRangeForColor = r.cloneRange();
@@ -6069,6 +8736,9 @@
       if (drawMode) {
         bookState.inkColor = col;
         triggerAutoSave();
+      } else if (bookWideSelection) {
+        applyStyleToEntireBook({ color: col });
+        showToast('Color aplicado a todo el libro');
       } else {
         if (!capturedRangeForColor) {
           const fallback = cloneValidEditorRange();
@@ -6175,7 +8845,10 @@
       if (!bookState) return;
       bookState.showLines = !bookState.showLines;
       $('toggleLinesBtn').classList.toggle('active', bookState.showLines);
-      document.querySelectorAll('.handwriting-editor').forEach(ed => ed.classList.toggle('paper-ruled', bookState.showLines));
+      document.querySelectorAll('.handwriting-editor').forEach(ed => {
+        ed.classList.toggle('paper-ruled', bookState.showLines);
+        syncRuledLineHeight(ed);
+      });
       triggerAutoSave();
     };
 
@@ -6212,8 +8885,17 @@
       buildProfileCarousel();
       setCloudStatus('syncing', 'Conectando...');
 
+      const savedSession = getPersistedSession();
+      if (savedSession) {
+        // Sesión activa: omitir intro y ocultar selector de perfil de inmediato
+        $('introOverlay').classList.add('off');
+        $('roleGateOverlay').classList.add('hidden');
+      }
+
       await loadAppSettingsFromCloud();
-      playIntroSequence();
+      if (!savedSession) {
+        playIntroSequence();
+      }
 
       try {
         const cloudBooks = await fetchAllBooksFromCloud();
@@ -6232,6 +8914,46 @@
       }
 
       setupRealtimeAndAutoPull();
+
+      if (savedSession) {
+        if (savedSession.userRole === 'admin') {
+          completeLoginAsAdmin(true);
+          if (savedSession.view === 'book' && savedSession.bookId) {
+            const targetBook = libraryBooks.find(b => b.id === savedSession.bookId);
+            if (targetBook) {
+              targetBook.currentSpread = Number(savedSession.currentSpread || 0);
+              openBookInStage(targetBook, false);
+              if (savedSession.isClosed) setBookClosed(true);
+            } else {
+              showLibraryView();
+            }
+          } else {
+            showLibraryView();
+          }
+          return;
+        } else if (savedSession.userRole === 'consultant' && savedSession.consultantIdentity) {
+          authenticatedConsultantIdentity = savedSession.consultantIdentity;
+          const activeEntries = getActiveEntriesForConsultant(authenticatedConsultantIdentity);
+          if (activeEntries.length > 0) {
+            completeLoginAsConsultant(authenticatedConsultantIdentity, true);
+            if (savedSession.view === 'book' && savedSession.bookId) {
+              const entry = activeEntries.find(e => e.book.id === savedSession.bookId);
+              if (entry) {
+                entry.book.currentSpread = Number(savedSession.currentSpread || 0);
+                openBookInStage(entry.book, entry.rec.accessType === 'view');
+                if (savedSession.isClosed) setBookClosed(true);
+              } else {
+                showLibraryView();
+              }
+            } else {
+              showLibraryView();
+            }
+            return;
+          } else {
+            clearPersistedSession();
+          }
+        }
+      }
 
       isAuthenticated = false;
       $('roleGateOverlay').classList.remove('hidden');
