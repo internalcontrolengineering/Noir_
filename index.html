@@ -1067,8 +1067,17 @@
 
       <div class="flex items-center gap-0.5 bg-zinc-900/90 border border-zinc-500/40 rounded-full p-0.5">
         <button tabindex="-1" class="dock-btn !p-1.5 align-btn active" data-align="left" title="Alinear a la izquierda"><i data-lucide="align-left" class="w-3.5 h-3.5"></i></button>
+        <button tabindex="-1" class="dock-btn !p-1.5 align-btn" data-align="center" title="Centrar"><i data-lucide="align-center" class="w-3.5 h-3.5"></i></button>
         <button tabindex="-1" class="dock-btn !p-1.5 align-btn" data-align="right" title="Alinear a la derecha"><i data-lucide="align-right" class="w-3.5 h-3.5"></i></button>
         <button tabindex="-1" class="dock-btn !p-1.5 align-btn" data-align="justify" title="Justificar texto"><i data-lucide="align-justify" class="w-3.5 h-3.5"></i></button>
+      </div>
+
+      <div class="flex items-center gap-0.5 bg-zinc-900/90 border border-zinc-500/40 rounded-full p-0.5">
+        <button tabindex="-1" type="button" class="dock-btn !p-1.5" id="insertLinkBtn" title="Insertar enlace"><i data-lucide="link" class="w-3.5 h-3.5"></i></button>
+        <button tabindex="-1" type="button" class="dock-btn !p-1.5" id="insertHrBtn" title="Línea divisoria">—</button>
+        <button tabindex="-1" type="button" class="dock-btn !p-1.5 fmt-cmd-btn" data-cmd="removeFormat" title="Limpiar formato"><i data-lucide="remove-formatting" class="w-3.5 h-3.5"></i></button>
+        <button tabindex="-1" type="button" class="dock-btn !p-1.5" id="undoBtn" title="Deshacer"><i data-lucide="undo-2" class="w-3.5 h-3.5"></i></button>
+        <button tabindex="-1" type="button" class="dock-btn !p-1.5" id="redoBtn" title="Rehacer"><i data-lucide="redo-2" class="w-3.5 h-3.5"></i></button>
       </div>
 
       <button tabindex="-1" class="dock-btn" id="columnsToggleBtn" title="Columnas">
@@ -5397,10 +5406,10 @@
 
     function restoreSelectionToEditor(editor) {
       if (!editor) return null;
-      editor.focus();
+      try { editor.focus(); } catch (_) {}
       const sel = window.getSelection();
 
-      // 1. Reconstruir primero desde offsets de caracteres (inmune a pérdida de foco de input[type=color])
+      // 1. Offsets de caracteres (más fiable tras blur del dock)
       const pIdx = Number(editor.closest('.book-page')?.dataset.pageIndex ?? activePageIndex);
       if (savedCharOffsets && savedCharOffsets.pageIndex === pIdx) {
         const rebuilt = buildRangeFromCharOffsets(editor, savedCharOffsets.start, savedCharOffsets.end);
@@ -5412,22 +5421,30 @@
         }
       }
 
-      // 2. Respaldo por Range guardado
-      if (savedEditorRange && editor.contains(savedEditorRange.commonAncestorContainer)) {
-        sel.removeAllRanges();
-        sel.addRange(savedEditorRange);
-        return savedEditorRange;
+      // 2. Range vivo guardado
+      if (savedEditorRange) {
+        try {
+          if (editor.contains(savedEditorRange.commonAncestorContainer)) {
+            sel.removeAllRanges();
+            sel.addRange(savedEditorRange);
+            return savedEditorRange;
+          }
+        } catch (_) {}
       }
 
+      // 3. Selección actual si sigue dentro del editor
       if (sel && sel.rangeCount > 0) {
         const r = sel.getRangeAt(0);
         if (editor.contains(r.commonAncestorContainer)) return r;
       }
+
+      // 4. Fallback: caret al final (colapsado) — NUNCA seleccionar todo el texto
       const r = document.createRange();
       r.selectNodeContents(editor);
       r.collapse(false);
       sel.removeAllRanges();
       sel.addRange(r);
+      savedEditorRange = r.cloneRange();
       return r;
     }
 
@@ -5444,8 +5461,43 @@
       return `#${hex(m[1])}${hex(m[2])}${hex(m[3])}`;
     }
 
-    // Convierte únicamente las líneas/párrafos del rango seleccionado en lista (ul/ol)
-    // sin afectar nunca títulos ni líneas anteriores o posteriores fuera de la selección.
+    // ¿El bloque tiene texto realmente seleccionado? (evita incluir títulos donde el rango
+    // solo "toca" el borde por intersectsNode).
+    function blockHasSelectedText(block, range) {
+      if (!block || !range) return false;
+      try {
+        if (!range.intersectsNode(block)) return false;
+        const blockRange = document.createRange();
+        blockRange.selectNodeContents(block);
+        // Sin solape de contenido
+        if (range.compareBoundaryPoints(Range.START_TO_END, blockRange) <= 0) return false;
+        if (range.compareBoundaryPoints(Range.END_TO_START, blockRange) >= 0) return false;
+
+        const inter = blockRange.cloneRange();
+        if (range.compareBoundaryPoints(Range.START_TO_START, blockRange) > 0) {
+          inter.setStart(range.startContainer, range.startOffset);
+        }
+        if (range.compareBoundaryPoints(Range.END_TO_END, blockRange) < 0) {
+          inter.setEnd(range.endContainer, range.endOffset);
+        }
+        return inter.toString().replace(/\u200B/g, '').trim().length > 0;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    // Bloque de nivel superior (hijo directo del editor) que contiene un nodo
+    function topLevelBlock(editor, node) {
+      if (!editor || !node) return null;
+      let el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+      while (el && el !== editor && el.parentElement !== editor) {
+        el = el.parentElement;
+      }
+      return (el && el !== editor) ? el : null;
+    }
+
+    // Convierte ÚNICAMENTE los bloques con texto seleccionado en lista.
+    // Nunca normaliza ni toca títulos/párrafos fuera de la selección.
     function toggleListOnSelectedRangeOnly(editor, listTag) {
       const range = restoreSelectionToEditor(editor);
       if (!range) return false;
@@ -5455,197 +5507,221 @@
         : range.commonAncestorContainer.parentElement;
       const existingList = ancestorEl?.closest?.('ul, ol');
 
-      // 1) Si la selección está dentro de una lista existente del mismo tipo, quitar viñetas solo a los <li> seleccionados
+      // 1) Dentro de una lista del mismo tipo → quitar viñetas solo de los <li> con texto seleccionado
       if (existingList && editor.contains(existingList) && existingList.tagName === listTag) {
         const allLis = Array.from(existingList.children).filter(c => c.tagName === 'LI');
-        const selectedLis = allLis.filter(li => {
-          try { return range.intersectsNode(li); } catch (_) { return false; }
-        });
-        if (selectedLis.length > 0) {
-          const fragBefore = document.createDocumentFragment();
-          const fragUnwrapped = document.createDocumentFragment();
-          const fragAfter = document.createDocumentFragment();
-          let phase = 'before';
-          let lastUnwrappedP = null;
+        const selectedLis = allLis.filter(li => blockHasSelectedText(li, range));
+        // Cursor colapsado dentro de un li
+        if (!selectedLis.length && range.collapsed) {
+          const li = ancestorEl?.closest?.('li');
+          if (li && existingList.contains(li)) selectedLis.push(li);
+        }
+        if (!selectedLis.length) return false;
 
-          allLis.forEach(li => {
-            if (selectedLis.includes(li)) {
-              phase = 'inside';
-              const p = document.createElement('p');
+        const fragBefore = document.createDocumentFragment();
+        const fragUnwrapped = document.createDocumentFragment();
+        const fragAfter = document.createDocumentFragment();
+        let phase = 'before';
+        let lastUnwrappedP = null;
+
+        allLis.forEach(li => {
+          if (selectedLis.includes(li)) {
+            phase = 'inside';
+            const p = document.createElement('p');
+            p.style.margin = '0.18em 0';
+            // Preservar estilos del li
+            if (li.getAttribute('style')) {
+              const st = li.getAttribute('style');
+              p.setAttribute('style', st);
               p.style.margin = '0.18em 0';
-              if (li.getAttribute('style')) p.setAttribute('style', li.getAttribute('style'));
-              p.innerHTML = li.innerHTML || '<br>';
-              fragUnwrapped.appendChild(p);
-              lastUnwrappedP = p;
-            } else if (phase === 'before') {
-              fragBefore.appendChild(li.cloneNode(true));
-            } else {
-              fragAfter.appendChild(li.cloneNode(true));
             }
-          });
+            p.innerHTML = li.innerHTML || '<br>';
+            fragUnwrapped.appendChild(p);
+            lastUnwrappedP = p;
+          } else if (phase === 'before') {
+            fragBefore.appendChild(li.cloneNode(true));
+          } else {
+            fragAfter.appendChild(li.cloneNode(true));
+          }
+        });
 
-          const replacement = document.createDocumentFragment();
-          if (fragBefore.childNodes.length) {
-            const listBefore = existingList.cloneNode(false);
-            listBefore.appendChild(fragBefore);
-            replacement.appendChild(listBefore);
-          }
-          replacement.appendChild(fragUnwrapped);
-          if (fragAfter.childNodes.length) {
-            const listAfter = existingList.cloneNode(false);
-            listAfter.appendChild(fragAfter);
-            replacement.appendChild(listAfter);
-          }
-
-          existingList.replaceWith(replacement);
-          if (lastUnwrappedP) {
-            const sel = window.getSelection();
-            const nr = document.createRange();
-            nr.selectNodeContents(lastUnwrappedP);
-            nr.collapse(false);
-            sel.removeAllRanges();
-            sel.addRange(nr);
-          }
-          return true;
+        const replacement = document.createDocumentFragment();
+        if (fragBefore.childNodes.length) {
+          const listBefore = existingList.cloneNode(false);
+          listBefore.appendChild(fragBefore);
+          replacement.appendChild(listBefore);
         }
-      }
-
-      // 2) Normalizar primero todo el contenido suelto (texto + <br>) del editor en bloques <p> individuales por renglón,
-      //    de modo que un título separado por <br> de la lista sea un <p> independiente y jamás se mezcle.
-      const normalizedBlocks = normalizeHtmlIntoBlocks(editor.innerHTML);
-      // Guardar offsets de selección antes de normalizar
-      const offsets = computeCharOffsets(editor, range);
-      editor.innerHTML = '';
-      normalizedBlocks.forEach(b => editor.appendChild(b));
-
-      let workRange = range;
-      if (offsets) {
-        const rebuilt = buildRangeFromCharOffsets(editor, offsets.start, offsets.end);
-        if (rebuilt) workRange = rebuilt;
-      }
-
-      // 3) Cursor colapsado: convertir únicamente el bloque/renglón donde está el cursor
-      if (workRange.collapsed) {
-        const curEl = workRange.startContainer.nodeType === Node.ELEMENT_NODE
-          ? workRange.startContainer
-          : workRange.startContainer.parentElement;
-        let block = curEl;
-        while (block && block !== editor && block.parentElement !== editor) {
-          block = block.parentElement;
+        replacement.appendChild(fragUnwrapped);
+        if (fragAfter.childNodes.length) {
+          const listAfter = existingList.cloneNode(false);
+          listAfter.appendChild(fragAfter);
+          replacement.appendChild(listAfter);
         }
-        if (block && block !== editor) {
-          const list = document.createElement(listTag);
-          const li = document.createElement('li');
-          if (block.style?.color) {
-            li.style.color = block.style.color;
-            li.style.setProperty('--marker-color', block.style.color);
-          }
-          li.innerHTML = block.innerHTML || '<br>';
-          list.appendChild(li);
-          block.replaceWith(list);
+        existingList.replaceWith(replacement);
+        if (lastUnwrappedP) {
           const sel = window.getSelection();
           const nr = document.createRange();
-          nr.selectNodeContents(li);
+          nr.selectNodeContents(lastUnwrappedP);
           nr.collapse(false);
           sel.removeAllRanges();
           sel.addRange(nr);
-          return true;
+          savedEditorRange = nr.cloneRange();
+          const off = computeCharOffsets(editor, nr);
+          if (off) savedCharOffsets = off;
         }
+        return true;
       }
 
-      // 4) Selección no colapsada: identificar ÚNICAMENTE los bloques hijos directos del editor
-      //    que tienen intersección real con texto seleccionado (sin incluir bloques anteriores donde
-      //    el rango termina en offset 0 ni títulos previos).
-      const topChildren = Array.from(editor.children);
-      const selectedBlocks = topChildren.filter(child => {
-        try {
-          if (!workRange.intersectsNode(child)) return false;
-          // Verificar que haya al menos 1 carácter seleccionado dentro de este bloque
-          const childRange = document.createRange();
-          childRange.selectNodeContents(child);
-          const startsAfterEnd = workRange.compareBoundaryPoints(Range.START_TO_END, childRange) <= 0;
-          const endsBeforeStart = workRange.compareBoundaryPoints(Range.END_TO_START, childRange) >= 0;
-          if (startsAfterEnd || endsBeforeStart) return false;
+      // 2) Cursor colapsado: solo el bloque del caret
+      if (range.collapsed) {
+        const block = topLevelBlock(editor, range.startContainer);
+        if (!block) return false;
+        // Si ya es lista, no duplicar
+        if (block.tagName === 'UL' || block.tagName === 'OL') return false;
+        const list = document.createElement(listTag);
+        const li = document.createElement('li');
+        // Preservar estilos del bloque (color, fuente, tamaño)
+        if (block.getAttribute && block.getAttribute('style')) {
+          li.setAttribute('style', block.getAttribute('style'));
+        }
+        if (block.style?.color) {
+          li.style.color = block.style.color;
+          li.style.setProperty('--marker-color', block.style.color);
+        }
+        if (block.style?.fontFamily) li.style.fontFamily = block.style.fontFamily;
+        if (block.style?.fontSize) li.style.fontSize = block.style.fontSize;
+        li.innerHTML = block.innerHTML || '<br>';
+        list.appendChild(li);
+        block.replaceWith(list);
+        const sel = window.getSelection();
+        const nr = document.createRange();
+        nr.selectNodeContents(li);
+        nr.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(nr);
+        savedEditorRange = nr.cloneRange();
+        const off = computeCharOffsets(editor, nr);
+        if (off) savedCharOffsets = off;
+        return true;
+      }
 
-          // Calcular intersección exacta de texto
-          const inter = childRange.cloneRange();
-          if (workRange.compareBoundaryPoints(Range.START_TO_START, childRange) > 0) {
-            inter.setStart(workRange.startContainer, workRange.startOffset);
+      // 3) Selección ampliada: SOLO bloques de nivel superior con texto realmente seleccionado
+      // NO se normaliza el editor completo (eso mezclaba títulos con el cuerpo).
+      const topChildren = Array.from(editor.children);
+      let selectedBlocks = topChildren.filter(child => blockHasSelectedText(child, range));
+
+      // Si el contenido es texto suelto sin hijos bloque, envolver solo el rango seleccionado
+      if (!selectedBlocks.length) {
+        // Extraer únicamente el contenido seleccionado y convertirlo en un único ítem de lista
+        try {
+          const extracted = range.extractContents();
+          const plain = (extracted.textContent || '').replace(/\u200B/g, '').trim();
+          if (!plain) {
+            // devolver fragmento vacío
+            range.insertNode(extracted);
+            return false;
           }
-          if (workRange.compareBoundaryPoints(Range.END_TO_END, childRange) < 0) {
-            inter.setEnd(workRange.endContainer, workRange.endOffset);
-          }
-          return inter.toString().replace(/\u200B/g, '').trim().length > 0;
+          const list = document.createElement(listTag);
+          const li = document.createElement('li');
+          li.appendChild(extracted);
+          list.appendChild(li);
+          range.insertNode(list);
+          const sel = window.getSelection();
+          const nr = document.createRange();
+          nr.selectNodeContents(li);
+          sel.removeAllRanges();
+          sel.addRange(nr);
+          savedEditorRange = nr.cloneRange();
+          const off = computeCharOffsets(editor, nr);
+          if (off) savedCharOffsets = off;
+          return true;
         } catch (_) {
           return false;
         }
-      });
-
-      if (!selectedBlocks.length) return false;
+      }
 
       const listEl = document.createElement(listTag);
       selectedBlocks.forEach(blk => {
         if (blk.tagName === 'UL' || blk.tagName === 'OL') {
           Array.from(blk.children).forEach(li => {
-            if (li.tagName === 'LI') listEl.appendChild(li.cloneNode(true));
+            if (li.tagName === 'LI' && blockHasSelectedText(li, range)) {
+              listEl.appendChild(li.cloneNode(true));
+            } else if (li.tagName === 'LI' && !blockHasSelectedText(li, range)) {
+              // li no seleccionado dentro de una lista parcialmente seleccionada: se deja fuera
+            }
           });
         } else {
           const li = document.createElement('li');
           li.innerHTML = blk.innerHTML || '<br>';
+          if (blk.getAttribute && blk.getAttribute('style')) {
+            li.setAttribute('style', blk.getAttribute('style'));
+          }
           if (blk.style?.color) {
             li.style.color = blk.style.color;
             li.style.setProperty('--marker-color', blk.style.color);
-          } else {
-            const tmpColorProbe = document.createElement('div');
-            tmpColorProbe.innerHTML = li.innerHTML;
-            const firstColored = tmpColorProbe.querySelector('[style*="color"]');
-            if (firstColored && firstColored.style.color && tmpColorProbe.textContent.trim() === firstColored.textContent.trim()) {
-              li.style.color = firstColored.style.color;
-              li.style.setProperty('--marker-color', firstColored.style.color);
-            }
           }
+          if (blk.style?.fontFamily) li.style.fontFamily = blk.style.fontFamily;
+          if (blk.style?.fontSize) li.style.fontSize = blk.style.fontSize;
           listEl.appendChild(li);
         }
       });
 
+      if (!listEl.children.length) return false;
+
       const firstSelected = selectedBlocks[0];
       firstSelected.parentNode.insertBefore(listEl, firstSelected);
-      selectedBlocks.forEach(blk => blk.remove());
+      selectedBlocks.forEach(blk => {
+        // Si era una lista parcial, no borrar lis no seleccionados — caso raro; bloques top-level sí se quitan
+        blk.remove();
+      });
 
       const sel = window.getSelection();
       const newRange = document.createRange();
       newRange.selectNodeContents(listEl);
       sel.removeAllRanges();
       sel.addRange(newRange);
+      savedEditorRange = newRange.cloneRange();
+      const off = computeCharOffsets(editor, newRange);
+      if (off) savedCharOffsets = off;
       return true;
     }
 
     function applyFormatCommand(cmd) {
       if (!bookState || bookState.readOnly) return;
+
+      // Solo con "Seleccionar todo" explícito se aplica al libro entero
       if (bookWideSelection) {
         applyFormatCommandToEntireBook(cmd);
         return;
       }
+
       const editor = getActiveEditorElement();
       if (!editor) return;
       pushUndoSnapshot(true);
 
+      // Restaurar selección guardada antes de que el dock robe el foco
+      const range = restoreSelectionToEditor(editor);
+      if (!range) return;
+
       if (cmd === 'insertUnorderedList' || cmd === 'insertOrderedList') {
+        // NUNCA usar execCommand aquí: amplía la selección a títulos vecinos
         const listTag = cmd === 'insertUnorderedList' ? 'UL' : 'OL';
-        toggleListOnSelectedRangeOnly(editor, listTag);
+        const ok = toggleListOnSelectedRangeOnly(editor, listTag);
+        if (!ok) {
+          showToast('Selecciona el texto al que aplicar viñetas');
+        }
       } else {
-        restoreSelectionToEditor(editor);
         try {
           document.execCommand('styleWithCSS', false, true);
           document.execCommand(cmd, false, null);
-        } catch (e) {}
+        } catch (_) {}
       }
 
       saveSelectionIfInsideEditor(editor);
       const pIdx = Number(editor.closest('.book-page')?.dataset.pageIndex ?? activePageIndex);
       if (bookState.pages[pIdx]) {
         bookState.pages[pIdx].html = editor.innerHTML;
-        bookState.pages[pIdx].text = editor.innerText.replace(/\u200B/g, '');
+        bookState.pages[pIdx].text = (editor.innerText || '').replace(/\u200B/g, '');
       }
       fitPageText(editor);
       syncToolbarWithActivePage();
@@ -5880,7 +5956,7 @@
 
     function applyRichStyleToSelectionOrCursor(stylePatch) {
       if (!bookState || bookState.readOnly) return;
-      pushUndoSnapshot(false);
+      // Actualizar estilo de escritura del cursor siempre
       Object.assign(currentTypingStyle, stylePatch);
 
       const editor = getActiveEditorElement();
@@ -5891,12 +5967,105 @@
         : restoreSelectionToEditor(editor);
       if (!range) return;
 
+      // Sin selección real: solo cambia el estilo del próximo texto (no modifica contenido existente)
+      if (range.collapsed && !(isPickingColor && stylePatch.color !== undefined)) {
+        // Insertar span de escritura para el caret (texto nuevo heredará estos estilos)
+        pushUndoSnapshot(false);
+        const typingSpan = document.createElement('span');
+        typingSpan.style.fontFamily = currentTypingStyle.fontFamily;
+        typingSpan.style.fontSize = `${currentTypingStyle.fontSize}px`;
+        typingSpan.style.color = currentTypingStyle.color;
+        const zwsp = document.createTextNode('\u200B');
+        typingSpan.appendChild(zwsp);
+        range.insertNode(typingSpan);
+        const sel = window.getSelection();
+        const caretRange = document.createRange();
+        caretRange.setStart(zwsp, 1);
+        caretRange.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(caretRange);
+        savedEditorRange = caretRange.cloneRange();
+        const pIdx0 = Number(editor.closest('.book-page')?.dataset.pageIndex ?? activePageIndex);
+        if (bookState.pages[pIdx0]) {
+          bookState.pages[pIdx0].html = editor.innerHTML;
+          bookState.pages[pIdx0].text = (editor.innerText || '').replace(/\u200B/g, '');
+        }
+        triggerAutoSave();
+        return;
+      }
+
+      pushUndoSnapshot(false);
+
       if (!range.collapsed) {
+        // Si la selección cubre casi todo el editor, o cruza varios bloques/listas:
+        // aplicar estilo caminando nodos (sin extractContents, que rompe <ol>/<ul> y crea viñetas vacías)
+        const selectedText = range.toString().replace(/​/g, '').trim();
+        const editorText = (editor.innerText || '').replace(/​/g, '').trim();
+        const coversAlmostAll = editorText.length > 0 && selectedText.length >= Math.max(1, editorText.length - 2);
+        const crossesBlocks = (() => {
+          try {
+            const startBlock = topLevelBlock(editor, range.startContainer);
+            const endBlock = topLevelBlock(editor, range.endContainer);
+            return startBlock && endBlock && startBlock !== endBlock;
+          } catch (_) { return true; }
+        })();
+        const touchesList = Boolean(
+          (range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+            ? range.commonAncestorContainer
+            : range.commonAncestorContainer.parentElement)?.closest?.('ul, ol, li')
+        );
+
+        if (coversAlmostAll || bookWideSelection) {
+          // Tratar como libro/página completo
+          setBookWideSelectionVisual(true);
+          applyStyleToEntireBook(stylePatch);
+          return;
+        }
+
+        if (crossesBlocks || touchesList) {
+          // Aplicar estilo a cada elemento que intersecta el rango, sin extraer DOM
+          const walker = document.createTreeWalker(editor, NodeFilter.SHOW_ELEMENT, null);
+          let node;
+          while ((node = walker.nextNode())) {
+            try {
+              if (!range.intersectsNode(node)) continue;
+            } catch (_) { continue; }
+            // Solo nodos con texto real dentro de la selección
+            if (!blockHasSelectedText(node, range) && node.tagName !== 'SPAN' && node.tagName !== 'FONT') {
+              // spans pequeños dentro de un li seleccionado sí se actualizan si el li tiene texto seleccionado
+              const parentLi = node.closest && node.closest('li');
+              if (!(parentLi && blockHasSelectedText(parentLi, range))) continue;
+            }
+            if (stylePatch.fontFamily !== undefined) node.style.fontFamily = stylePatch.fontFamily;
+            if (stylePatch.fontSize !== undefined) node.style.fontSize = `${stylePatch.fontSize}px`;
+            if (stylePatch.color !== undefined) {
+              node.style.color = stylePatch.color;
+              if (node.removeAttribute) node.removeAttribute('color');
+              if (node.tagName === 'LI') node.style.setProperty('--marker-color', stylePatch.color);
+            }
+          }
+          // También nodos de texto sueltos: envolver solo si un único bloque simple
+          pruneEmptyListItems(editor);
+          const pIdx = Number(editor.closest('.book-page')?.dataset.pageIndex ?? activePageIndex);
+          if (bookState.pages[pIdx]) {
+            bookState.pages[pIdx].html = editor.innerHTML;
+            bookState.pages[pIdx].text = (editor.innerText || '').replace(/​/g, '');
+          }
+          if (stylePatch.fontSize !== undefined) {
+            syncRuledLineHeight(editor);
+            onPageTextChanged(pIdx, editor);
+          } else {
+            triggerAutoSave();
+          }
+          return;
+        }
+
         if (stylePatch.color !== undefined && Object.keys(stylePatch).length === 1) {
           applyColorToRangeCleanly(editor, range, stylePatch.color);
           return;
         }
 
+        // Selección simple dentro de un solo bloque (frase): envolver en span
         const cssPropMap = {
           fontFamily: 'fontFamily',
           fontSize: 'fontSize',
@@ -6000,7 +6169,8 @@
     function editorOverflows(editor) {
       if (!editor) return false;
       if (editor.clientHeight < 20) return false;
-      return editor.scrollHeight > editor.clientHeight;
+      // Mismo criterio que la sonda de maquetación: altura y ancho del área útil de la hoja
+      return (editor.scrollHeight > editor.clientHeight + 1) || (editor.scrollWidth > editor.clientWidth + 1);
     }
 
     function getEditorPlainLength(el) {
@@ -6297,6 +6467,11 @@
               li.style.setProperty('--marker-color', li.style.color);
             }
           });
+          Array.from(cloned.querySelectorAll('li')).forEach(li => {
+            const plain = (li.innerText || '').replace(/​/g, '').trim();
+            if (!plain && !li.querySelector('img, video, hr, canvas')) li.remove();
+          });
+          if (!cloned.querySelector('li')) return;
         }
         blocks.push(cloned);
       };
@@ -6316,50 +6491,219 @@
 
     // Divide un bloque en { fitNode, restNode } moviendo únicamente el excedente que no cabe
     // al final de la página actual, conservando formato, colores, listas y enlaces.
+    function isEffectivelyEmptyListItem(li) {
+      if (!li) return true;
+      const plain = (li.innerText || '').replace(/\u200B/g, '').trim();
+      if (plain.length > 0) return false;
+      // Solo cuenta como contenido real img/video/hr, no un <br> vacío
+      if (li.querySelector('img, video, hr, canvas')) return false;
+      return true;
+    }
+
+    function pruneEmptyListItems(root) {
+      if (!root) return;
+      const lists = root.querySelectorAll ? root.querySelectorAll('ul, ol') : [];
+      const listNodes = root.tagName === 'UL' || root.tagName === 'OL' ? [root, ...lists] : [...lists];
+      listNodes.forEach(list => {
+        Array.from(list.children).forEach(li => {
+          if (li.tagName === 'LI' && isEffectivelyEmptyListItem(li)) li.remove();
+        });
+        // Lista sin ítems útiles: eliminar la lista entera si está dentro de un contenedor
+        if (!Array.from(list.children).some(c => c.tagName === 'LI')) {
+          if (list !== root && list.parentNode) list.remove();
+        }
+      });
+    }
+
     function splitSingleBlockToFit(blockEl, probe) {
       const tag = blockEl.tagName;
 
+      // ——— LISTAS: partir por ítems completos; NUNCA por caracteres (generaba li vacíos 4,5,6…) ———
       if (tag === 'UL' || tag === 'OL') {
-        const items = Array.from(blockEl.children).filter(c => c.tagName === 'LI');
-        if (items.length > 1) {
+        const items = Array.from(blockEl.children).filter(c => c.tagName === 'LI' && !isEffectivelyEmptyListItem(c));
+        if (items.length === 0) return null;
+
+        // Un solo ítem que no cabe: intentar partir el CONTENIDO del li (no crear lis nuevos)
+        if (items.length === 1) {
+          const onlyLi = items[0];
+          // Si el li entero cabe como único contenido de página, no se puede partir la lista aquí
           const fitList = blockEl.cloneNode(false);
-          const restList = blockEl.cloneNode(false);
+          if (blockEl.getAttribute('style')) fitList.setAttribute('style', blockEl.getAttribute('style'));
+          const liClone = onlyLi.cloneNode(true);
+          fitList.appendChild(liClone);
+          probe.appendChild(fitList);
+          const overflows = measureProbeOverflows(probe);
+          probe.removeChild(fitList);
+          if (!overflows) return null; // cabe entero; el caller lo manejará
+
+          // Partir el texto interno del único li en dos lis con contenido real
+          const innerSplit = splitSingleBlockToFit(onlyLi, probe);
+          if (!innerSplit) return null;
+          // Re-empaquetar como listas
+          const fitL = blockEl.cloneNode(false);
+          const restL = blockEl.cloneNode(false);
           if (blockEl.getAttribute('style')) {
-            fitList.setAttribute('style', blockEl.getAttribute('style'));
-            restList.setAttribute('style', blockEl.getAttribute('style'));
+            fitL.setAttribute('style', blockEl.getAttribute('style'));
+            restL.setAttribute('style', blockEl.getAttribute('style'));
           }
-          restList.dataset.splitContinuation = '1';
+          restL.dataset.splitContinuation = '1';
           if (tag === 'OL') {
             const baseStart = parseInt(blockEl.getAttribute('start') || '1', 10) || 1;
-            restList.setAttribute('start', String(baseStart));
+            restL.setAttribute('start', String(baseStart));
           }
-          probe.appendChild(fitList);
-          let splitIdx = 0;
-          for (let i = 0; i < items.length; i++) {
-            const liClone = items[i].cloneNode(true);
-            fitList.appendChild(liClone);
-            if (measureProbeOverflows(probe)) {
-              fitList.removeChild(liClone);
-              splitIdx = i;
-              break;
-            }
-            splitIdx = i + 1;
+          // fitNode/restNode del li pueden ser el propio li clonado o un wrapper
+          const packLi = (node) => {
+            if (node.tagName === 'LI') return node;
+            const li = document.createElement('li');
+            if (onlyLi.getAttribute('style')) li.setAttribute('style', onlyLi.getAttribute('style'));
+            li.innerHTML = node.innerHTML || node.textContent || '';
+            return li;
+          };
+          const fitLi = packLi(innerSplit.fitNode);
+          const restLi = packLi(innerSplit.restNode);
+          if (isEffectivelyEmptyListItem(fitLi) || isEffectivelyEmptyListItem(restLi)) return null;
+          fitL.appendChild(fitLi);
+          restL.appendChild(restLi);
+          if (tag === 'OL') {
+            const baseStart = parseInt(blockEl.getAttribute('start') || '1', 10) || 1;
+            restL.setAttribute('start', String(baseStart)); // mismo número: continuación del mismo ítem visualmente
+            // En realidad es continuación del mismo punto; mejor no incrementar
           }
-          probe.removeChild(fitList);
+          return { fitNode: fitL, restNode: restL };
+        }
 
-          if (splitIdx > 0 && splitIdx < items.length) {
-            for (let i = splitIdx; i < items.length; i++) {
-              restList.appendChild(items[i].cloneNode(true));
+        // Varios ítems: meter los que quepan enteros; el resto va a la siguiente hoja
+        const fitList = blockEl.cloneNode(false);
+        const restList = blockEl.cloneNode(false);
+        if (blockEl.getAttribute('style')) {
+          fitList.setAttribute('style', blockEl.getAttribute('style'));
+          restList.setAttribute('style', blockEl.getAttribute('style'));
+        }
+        restList.dataset.splitContinuation = '1';
+        if (tag === 'OL') {
+          const baseStart = parseInt(blockEl.getAttribute('start') || '1', 10) || 1;
+          restList.setAttribute('start', String(baseStart));
+        }
+        probe.appendChild(fitList);
+        let splitIdx = 0;
+        for (let i = 0; i < items.length; i++) {
+          const liClone = items[i].cloneNode(true);
+          fitList.appendChild(liClone);
+          if (measureProbeOverflows(probe)) {
+            fitList.removeChild(liClone);
+            splitIdx = i;
+            break;
+          }
+          splitIdx = i + 1;
+        }
+        probe.removeChild(fitList);
+
+        if (splitIdx <= 0) {
+          // Ni el primer ítem cabe: partir solo ese ítem (contenido), resto de ítems completos después
+          const firstLi = items[0];
+          const innerSplit = splitSingleBlockToFit(firstLi, probe);
+          if (innerSplit) {
+            const fitL = blockEl.cloneNode(false);
+            const restL = blockEl.cloneNode(false);
+            if (blockEl.getAttribute('style')) {
+              fitL.setAttribute('style', blockEl.getAttribute('style'));
+              restL.setAttribute('style', blockEl.getAttribute('style'));
             }
+            restL.dataset.splitContinuation = '1';
+            const packLi = (node) => {
+              if (node.tagName === 'LI') return node;
+              const li = document.createElement('li');
+              if (firstLi.getAttribute('style')) li.setAttribute('style', firstLi.getAttribute('style'));
+              li.innerHTML = node.innerHTML || node.textContent || '';
+              return li;
+            };
+            const fitLi = packLi(innerSplit.fitNode);
+            const restLi = packLi(innerSplit.restNode);
+            if (!isEffectivelyEmptyListItem(fitLi)) fitL.appendChild(fitLi);
+            if (!isEffectivelyEmptyListItem(restLi)) restL.appendChild(restLi);
+            for (let i = 1; i < items.length; i++) restL.appendChild(items[i].cloneNode(true));
             if (tag === 'OL') {
               const baseStart = parseInt(blockEl.getAttribute('start') || '1', 10) || 1;
-              restList.setAttribute('start', String(baseStart + splitIdx));
+              restL.setAttribute('start', String(baseStart));
             }
-            return { fitNode: fitList, restNode: restList };
+            if (!fitL.children.length || !restL.children.length) return null;
+            return { fitNode: fitL, restNode: restL };
           }
+          return null;
         }
+
+        if (splitIdx >= items.length) return null; // todo cabe
+
+        for (let i = 0; i < splitIdx; i++) fitList.appendChild(items[i].cloneNode(true));
+        for (let i = splitIdx; i < items.length; i++) restList.appendChild(items[i].cloneNode(true));
+        if (tag === 'OL') {
+          const baseStart = parseInt(blockEl.getAttribute('start') || '1', 10) || 1;
+          restList.setAttribute('start', String(baseStart + splitIdx));
+        }
+        pruneEmptyListItems(fitList);
+        pruneEmptyListItems(restList);
+        if (!fitList.children.length || !restList.children.length) return null;
+        return { fitNode: fitList, restNode: restList };
       }
 
+      // ——— LI individual: partir por caracteres del contenido, sin crear lis hermanos vacíos ———
+      if (tag === 'LI') {
+        const testClone = blockEl.cloneNode(true);
+        probe.appendChild(testClone);
+        const totalChars = getEditorPlainLength(testClone);
+        if (totalChars <= 1) {
+          probe.removeChild(testClone);
+          return null;
+        }
+        let lo = 1, hi = totalChars - 1, bestFit = 0;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1;
+          testClone.innerHTML = blockEl.innerHTML;
+          try {
+            rangeFromCharOffset(testClone, mid, getEditorPlainLength(testClone)).deleteContents();
+          } catch (_) {
+            testClone.textContent = (blockEl.innerText || '').slice(0, mid);
+          }
+          if (!measureProbeOverflows(probe)) {
+            bestFit = mid;
+            lo = mid + 1;
+          } else {
+            hi = mid - 1;
+          }
+        }
+        probe.removeChild(testClone);
+        if (bestFit < 1) return null;
+
+        const plainText = (blockEl.innerText || '').replace(/\u200B/g, '');
+        let cut = bestFit;
+        const searchFloor = Math.max(1, bestFit - 45);
+        for (let i = bestFit; i >= searchFloor; i--) {
+          const ch = plainText[i - 1];
+          if (ch === ' ' || ch === '\n' || ch === '\t') { cut = i; break; }
+        }
+
+        const fitNode = blockEl.cloneNode(false);
+        const restNode = blockEl.cloneNode(false);
+        if (blockEl.getAttribute('style')) {
+          fitNode.setAttribute('style', blockEl.getAttribute('style'));
+          restNode.setAttribute('style', blockEl.getAttribute('style'));
+        }
+        fitNode.innerHTML = blockEl.innerHTML;
+        restNode.innerHTML = blockEl.innerHTML;
+        try {
+          const fTotal = getEditorPlainLength(fitNode);
+          if (cut < fTotal) rangeFromCharOffset(fitNode, cut, fTotal).deleteContents();
+          const rTotal = getEditorPlainLength(restNode);
+          if (cut > 0) rangeFromCharOffset(restNode, 0, Math.min(cut, rTotal)).deleteContents();
+        } catch (_) {
+          fitNode.textContent = plainText.slice(0, cut);
+          restNode.textContent = plainText.slice(cut);
+        }
+        if (isEffectivelyEmptyListItem(fitNode) || isEffectivelyEmptyListItem(restNode)) return null;
+        return { fitNode, restNode };
+      }
+
+      // ——— Resto de bloques (p, div, etc.) ———
       const testClone = blockEl.cloneNode(true);
       probe.appendChild(testClone);
       const totalChars = getEditorPlainLength(testClone);
@@ -6489,11 +6833,15 @@
         }
 
         if (placedAny) {
+          pruneEmptyListItems(probe);
           pagesOut.push(probe.innerHTML);
         } else if (queue.length > 0) {
           // Si un solo bloque es mayor que una hoja entera, avanzarlo a la siguiente página
           // sin emitir una página en blanco previa.
           const oversized = queue.shift();
+          if (oversized && (oversized.tagName === 'UL' || oversized.tagName === 'OL')) {
+            pruneEmptyListItems(oversized);
+          }
           pagesOut.push(oversized.outerHTML || oversized.textContent || '');
         }
         probe.remove();
@@ -6825,33 +7173,367 @@
       });
     }
 
-    function reflowBookLikeWord(options = {}) {
-      if (!bookState || isReflowing) return;
+    // =========================================================================
+    // MOTOR DE REFLUJO CONTINUO ESTILO VEROWORD (push / pull + cursor global)
+    // =========================================================================
+    function isEmptyEditorBlock(el) {
+      if (!el) return true;
+      const txt = (el.innerText || '').replace(/\u200B/g, '').trim();
+      return txt === '' && el.querySelectorAll('img, hr, video, canvas').length === 0;
+    }
+
+    function extractOverflowFromBlock(blockEl, editor, maxAllowedBottom) {
+      const childNodes = Array.from(blockEl.childNodes);
+      if (childNodes.length > 1) {
+        const movedNodes = [];
+        while (blockEl.childNodes.length > 1 && editor.scrollHeight > maxAllowedBottom) {
+          const last = blockEl.lastChild;
+          movedNodes.unshift(last.cloneNode(true));
+          last.remove();
+        }
+        if (movedNodes.length > 0) {
+          const cloneBlock = blockEl.cloneNode(false);
+          movedNodes.forEach(nd => cloneBlock.appendChild(nd));
+          return cloneBlock;
+        }
+      }
+
+      const walker = document.createTreeWalker(blockEl, NodeFilter.SHOW_TEXT, null);
+      const textNodes = [];
+      let tn;
+      while ((tn = walker.nextNode())) {
+        if (tn.nodeValue && tn.nodeValue.length > 0) textNodes.push(tn);
+      }
+      if (textNodes.length === 0) return null;
+
+      const targetTextNode = textNodes[textNodes.length - 1];
+      const fullStr = targetTextNode.nodeValue;
+      if (fullStr.length <= 2) return null;
+
+      let cutIdx = Math.max(1, fullStr.length - 1);
+      const prevSpace = fullStr.lastIndexOf(' ', fullStr.length - 2);
+      if (prevSpace > Math.floor(fullStr.length * 0.4)) cutIdx = prevSpace;
+
+      let movedStr = '';
+      while (cutIdx > 0 && editor.scrollHeight > maxAllowedBottom) {
+        const keepPart = fullStr.slice(0, cutIdx);
+        movedStr = fullStr.slice(cutIdx);
+        targetTextNode.nodeValue = keepPart || '\u200B';
+
+        const nextSpace = keepPart.lastIndexOf(' ', cutIdx - 1);
+        if (nextSpace > 0 && cutIdx - nextSpace <= 18) {
+          cutIdx = nextSpace;
+        } else {
+          cutIdx = Math.max(0, cutIdx - Math.max(1, Math.ceil(fullStr.length * 0.08)));
+        }
+        if (cutIdx === 0 && editor.scrollHeight > maxAllowedBottom) {
+          targetTextNode.nodeValue = '\u200B';
+          movedStr = fullStr;
+          break;
+        }
+      }
+      if (!movedStr) return null;
+
+      const overflowBlock = blockEl.cloneNode(false);
+      const inlineParent = targetTextNode.parentElement && targetTextNode.parentElement !== blockEl
+        ? targetTextNode.parentElement
+        : null;
+      if (inlineParent && inlineParent.tagName !== 'DIV' && inlineParent.tagName !== 'P') {
+        const inlineClone = inlineParent.cloneNode(false);
+        inlineClone.textContent = movedStr;
+        overflowBlock.appendChild(inlineClone);
+      } else {
+        overflowBlock.textContent = movedStr;
+      }
+      return overflowBlock;
+    }
+
+    function prependOverflowToEditor(nextEditor, overflowBlock) {
+      if (nextEditor.children.length === 1 && isEmptyEditorBlock(nextEditor.firstElementChild)) {
+        nextEditor.innerHTML = '';
+      }
+      const firstExisting = Array.from(nextEditor.children).find(el => el);
+      if (
+        firstExisting &&
+        firstExisting.tagName === overflowBlock.tagName &&
+        (firstExisting.tagName === 'P' || firstExisting.tagName === 'DIV') &&
+        overflowBlock.childNodes.length === 1 &&
+        overflowBlock.firstChild && overflowBlock.firstChild.nodeType === Node.TEXT_NODE
+      ) {
+        const txt = overflowBlock.firstChild.nodeValue;
+        if (firstExisting.firstChild && firstExisting.firstChild.nodeType === Node.TEXT_NODE) {
+          firstExisting.firstChild.nodeValue = txt + firstExisting.firstChild.nodeValue;
+        } else {
+          firstExisting.insertBefore(document.createTextNode(txt), firstExisting.firstChild);
+        }
+        return;
+      }
+      nextEditor.insertBefore(overflowBlock, nextEditor.firstChild);
+    }
+
+    function makeProbeEditor(pageIndex, width, height) {
+      const probe = document.createElement('div');
+      probe.className = 'handwriting-editor' + (bookState?.showLines ? ' paper-ruled' : '');
+      probe.contentEditable = 'true';
+      probe.style.cssText = `position:fixed;left:-100000px;top:0;visibility:hidden;width:${Math.max(120, width)}px;height:${Math.max(120, height)}px;overflow:hidden;box-sizing:border-box;`;
+      const pageData = bookState.pages[pageIndex] || createEmptyPage();
+      if (pageData.html) probe.innerHTML = pageData.html;
+      else if (pageData.text) probe.innerText = pageData.text;
+      else probe.innerHTML = '<p><br></p>';
+      probe.style.textAlign = pageData.align || 'left';
+      applyEditorColumnsStyle(probe, pageData.columns || 1);
+      document.body.appendChild(probe);
+      return probe;
+    }
+
+    function getEditorSizeReference() {
+      const live = document.querySelector('#pagesStage .handwriting-editor');
+      if (live && live.clientWidth > 40 && live.clientHeight > 40) {
+        return { w: live.clientWidth, h: live.clientHeight };
+      }
+      // Fallback: approximate book page writing area
+      const stage = $('pagesStage');
+      if (stage) {
+        const sw = stage.clientWidth || 600;
+        const sh = stage.clientHeight || 700;
+        return { w: Math.max(200, Math.floor(sw / (isMobile ? 1 : 2)) - 40), h: Math.max(240, sh - 80) };
+      }
+      return { w: 420, h: 560 };
+    }
+
+    function syncLiveEditorsIntoBookState() {
+      document.querySelectorAll('#pagesStage .handwriting-editor').forEach(ed => {
+        const idx = Number(ed.closest('.book-page')?.dataset.pageIndex);
+        if (!Number.isFinite(idx) || !bookState.pages[idx]) return;
+        bookState.pages[idx].html = ed.innerHTML;
+        bookState.pages[idx].text = (ed.innerText || '').replace(/\u200B/g, '');
+      });
+    }
+
+    function getGlobalCharOffsetLikeTexto() {
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return null;
+      const range = sel.getRangeAt(0);
+      const containerEl = range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
+        ? range.commonAncestorContainer
+        : range.commonAncestorContainer.parentElement;
+      const ed = containerEl?.closest?.('.handwriting-editor');
+      if (!ed || !bookState) return null;
+      const pIdx = Number(ed.closest('.book-page')?.dataset.pageIndex);
+      if (!Number.isFinite(pIdx)) return null;
+
+      // Sync current page first
+      bookState.pages[pIdx].html = ed.innerHTML;
+      bookState.pages[pIdx].text = (ed.innerText || '').replace(/\u200B/g, '');
+
+      let offset = 0;
+      for (let i = 0; i < pIdx; i++) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = bookState.pages[i]?.html || '';
+        offset += getEditorPlainLength(tmp);
+      }
+
+      const walker = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT, null);
+      let tNode;
+      let found = false;
+      while ((tNode = walker.nextNode())) {
+        if (tNode === range.startContainer) {
+          offset += Math.min(range.startOffset, tNode.nodeValue.length);
+          found = true;
+          break;
+        }
+        offset += tNode.nodeValue.length;
+      }
+      return found ? offset : null;
+    }
+
+    function setGlobalCharOffsetLikeTexto(targetOffset) {
+      if (targetOffset === null || targetOffset < 0 || !bookState) return false;
+      let remaining = targetOffset;
+      let targetPage = 0;
+      let localOff = 0;
+
+      for (let i = 0; i < bookState.pages.length; i++) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = bookState.pages[i]?.html || '';
+        const len = getEditorPlainLength(tmp);
+        if (remaining <= len || i === bookState.pages.length - 1) {
+          targetPage = i;
+          localOff = Math.max(0, Math.min(remaining, len));
+          break;
+        }
+        remaining -= len;
+      }
+
+      activePageIndex = targetPage;
+      const desiredSpread = isMobile ? targetPage : Math.floor(targetPage / 2);
+      const needRerender = bookState.currentSpread !== desiredSpread;
+      if (needRerender) {
+        bookState.currentSpread = desiredSpread;
+        renderSpread();
+      }
+
+      const place = () => {
+        const ed = $('pagesStage')?.querySelector(`.book-page[data-page-index="${targetPage}"] .handwriting-editor`);
+        if (!ed) return false;
+        try {
+          const r = rangeFromCharOffset(ed, localOff, localOff);
+          ed.focus();
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(r);
+          savedEditorRange = r.cloneRange();
+          savedCharOffsets = { pageIndex: targetPage, start: localOff, end: localOff };
+          return true;
+        } catch (_) {
+          return false;
+        }
+      };
+
+      if (needRerender) {
+        requestAnimationFrame(() => requestAnimationFrame(place));
+      } else {
+        place();
+      }
+      return true;
+    }
+
+
+    const undoStack = [];
+    const redoStack = [];
+    let undoSuspended = false;
+    let lastUndoPushAt = 0;
+
+    function snapshotBookPages() {
+      if (!bookState) return null;
+      syncLiveEditorsIntoBookState();
+      return JSON.stringify({
+        pages: bookState.pages.map(p => ({
+          text: p.text || '',
+          html: p.html || '',
+          date: p.date,
+          align: p.align,
+          columns: p.columns,
+          drawingDataUrl: p.drawingDataUrl || null,
+          items: p.items || [],
+          manualPageStart: Boolean(p.manualPageStart)
+        })),
+        sheetsCount: bookState.sheetsCount,
+        currentSpread: bookState.currentSpread,
+        fontFamily: bookState.fontFamily,
+        fontSize: bookState.fontSize,
+        inkColor: bookState.inkColor,
+        showLines: bookState.showLines,
+        coverTitle: bookState.coverTitle
+      });
+    }
+
+    function applyBookSnapshot(json) {
+      if (!bookState || !json) return;
+      try {
+        const data = typeof json === 'string' ? JSON.parse(json) : json;
+        if (Array.isArray(data.pages)) {
+          bookState.pages = data.pages.map(p => ({
+            text: p.text || '',
+            html: p.html || '',
+            date: p.date || getTodayFormatted(),
+            align: p.align || 'left',
+            columns: p.columns || 1,
+            drawingDataUrl: p.drawingDataUrl || null,
+            items: Array.isArray(p.items) ? p.items : [],
+            manualPageStart: Boolean(p.manualPageStart)
+          }));
+        }
+        if (data.sheetsCount) bookState.sheetsCount = data.sheetsCount;
+        if (typeof data.currentSpread === 'number') bookState.currentSpread = data.currentSpread;
+        if (data.fontFamily) bookState.fontFamily = data.fontFamily;
+        if (data.fontSize) bookState.fontSize = data.fontSize;
+        if (data.inkColor) bookState.inkColor = data.inkColor;
+        if (typeof data.showLines === 'boolean') bookState.showLines = data.showLines;
+        if (data.coverTitle) bookState.coverTitle = data.coverTitle;
+        applyBookVisualSettings();
+        renderSpread();
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function pushUndoSnapshot(force = false) {
+      if (!bookState || undoSuspended || bookState.readOnly) return;
+      const now = Date.now();
+      if (!force && now - lastUndoPushAt < 700 && undoStack.length) return;
+      lastUndoPushAt = now;
+      const json = snapshotBookPages();
+      if (!json) return;
+      if (undoStack.length && undoStack[undoStack.length - 1] === json) return;
+      undoStack.push(json);
+      if (undoStack.length > 60) undoStack.shift();
+      redoStack.length = 0;
+    }
+
+    function performUndo() {
+      if (!bookState || !undoStack.length) {
+        showToast('Nada que deshacer');
+        return;
+      }
+      const current = snapshotBookPages();
+      if (current) redoStack.push(current);
+      const prev = undoStack.pop();
+      undoSuspended = true;
+      try {
+        applyBookSnapshot(prev);
+        triggerAutoSave();
+        showToast('Deshecho');
+      } finally {
+        undoSuspended = false;
+      }
+    }
+
+    function performRedo() {
+      if (!bookState || !redoStack.length) {
+        showToast('Nada que rehacer');
+        return;
+      }
+      const current = snapshotBookPages();
+      if (current) undoStack.push(current);
+      const next = redoStack.pop();
+      undoSuspended = true;
+      try {
+        applyBookSnapshot(next);
+        triggerAutoSave();
+        showToast('Rehecho');
+      } finally {
+        undoSuspended = false;
+      }
+    }
+
+    function reflowPagesLikeTexto(options = {}) {
+      if (!bookState || isReflowing || bookState.readOnly) return;
       const {
         fromPageIndex = 0,
         toPageIndex = null,
-        keepPageIndex = null,
-        focusAtEnd = false,
-        preserveCursor = false
+        preserveCursor = true,
+        forceRender = false,
+        keepPageIndex = null
       } = options;
 
       isReflowing = true;
+      const caretOffsetBefore = preserveCursor ? getGlobalCharOffsetLikeTexto() : null;
+
       try {
+        // 1) Sincronizar editores visibles → estado
+        syncLiveEditorsIntoBookState();
         ensurePagesArray();
 
-        document.querySelectorAll('#pagesStage .handwriting-editor').forEach(ed => {
-          const idx = Number(ed.closest('.book-page')?.dataset.pageIndex);
-          if (!Number.isFinite(idx) || !bookState.pages[idx]) return;
-          bookState.pages[idx].html = ed.innerHTML;
-          bookState.pages[idx].text = (ed.innerText || '').replace(/\u200B/g, '');
-        });
+        // Asegurar line-height / renglones acordes al tamaño de fuente actual
+        syncRuledLineHeight();
 
-        const savedGlobalSel = preserveCursor ? captureGlobalSelectionOffsets() : null;
         const startIdx = Math.max(0, Math.min(fromPageIndex, bookState.pages.length - 1));
         const segmentEndIdx = toPageIndex !== null
           ? Math.max(startIdx, Math.min(toPageIndex, bookState.pages.length - 1))
           : findFlowSegmentEndPage(startIdx);
 
+        // 2) Preservar metadatos de cada página del segmento
         const meta = bookState.pages.map(p => ({
           date: p.date,
           align: p.align,
@@ -6861,8 +7543,12 @@
           manualPageStart: Boolean(p.manualPageStart)
         }));
 
+        // 3) HTML continuo del segmento y partición en bloques
         const segmentHtml = collectContinuousHtml(startIdx, segmentEndIdx);
         const blocks = normalizeHtmlIntoBlocks(segmentHtml);
+
+        // 4) Paginar con la sonda fiel a márgenes, fuente, line-height y renglones
+        //    (createMeasureProbe + getPageLayoutMetrics + measureProbeOverflows)
         const paginatedSegment = paginateBlocksIntoPages(blocks, startIdx);
 
         const oldSpanCount = segmentEndIdx - startIdx + 1;
@@ -6871,7 +7557,12 @@
 
         const hasIndependentSectionsAfter = bookState.pages
           .slice(segmentEndIdx + 1)
-          .some(p => Boolean(p.manualPageStart || (p.text || '').trim() || (p.items && p.items.length) || p.drawingDataUrl));
+          .some(p => Boolean(
+            p.manualPageStart ||
+            (p.text || '').trim() ||
+            (p.items && p.items.length) ||
+            p.drawingDataUrl
+          ));
 
         if (deltaPages > 0 && hasIndependentSectionsAfter) {
           const insertPos = segmentEndIdx + 1;
@@ -6879,7 +7570,14 @@
           const newMeta = [];
           for (let k = 0; k < deltaPages; k++) {
             newPages.push(createEmptyPage());
-            newMeta.push({ date: getTodayFormatted(), align: 'left', columns: 1, drawingDataUrl: null, items: [], manualPageStart: false });
+            newMeta.push({
+              date: getTodayFormatted(),
+              align: 'left',
+              columns: 1,
+              drawingDataUrl: null,
+              items: [],
+              manualPageStart: false
+            });
           }
           bookState.pages.splice(insertPos, 0, ...newPages);
           meta.splice(insertPos, 0, ...newMeta);
@@ -6896,18 +7594,34 @@
           meta.splice(keepEnd + 1, shrinkCount);
         }
 
-        const totalNeededPages = Math.max(DEFAULT_SHEETS * 2, startIdx + newSpanCount, bookState.pages.length);
+        // 5) Garantizar capacidad de hojas del libro
+        const totalNeededPages = Math.max(
+          DEFAULT_SHEETS * 2,
+          startIdx + newSpanCount,
+          bookState.pages.length
+        );
         while (bookState.pages.length < totalNeededPages) {
           bookState.pages.push(createEmptyPage());
-          meta.push({ date: getTodayFormatted(), align: 'left', columns: 1, drawingDataUrl: null, items: [], manualPageStart: false });
+          meta.push({
+            date: getTodayFormatted(),
+            align: 'left',
+            columns: 1,
+            drawingDataUrl: null,
+            items: [],
+            manualPageStart: false
+          });
         }
 
-        const writeEnd = hasIndependentSectionsAfter ? (startIdx + newSpanCount - 1) : (bookState.pages.length - 1);
-        let visiblePagesChanged = deltaPages !== 0;
+        const writeEnd = hasIndependentSectionsAfter
+          ? (startIdx + newSpanCount - 1)
+          : (bookState.pages.length - 1);
+
+        let visiblePagesChanged = deltaPages !== 0 || forceRender;
         const visibleIndices = isMobile
           ? [bookState.currentSpread]
           : [bookState.currentSpread * 2, bookState.currentSpread * 2 + 1];
 
+        // 6) Escribir HTML paginado respetando el límite real de cada hoja
         for (let i = startIdx; i <= writeEnd; i++) {
           const rel = i - startIdx;
           const nextHtml = rel < paginatedSegment.length ? paginatedSegment[rel] : '';
@@ -6920,261 +7634,139 @@
 
           const tmp = document.createElement('div');
           tmp.innerHTML = nextHtml;
+          pruneEmptyListItems(tmp);
+          nextHtml = tmp.innerHTML;
           bookState.pages[i] = {
             text: (tmp.innerText || '').replace(/\u200B/g, ''),
             html: nextHtml,
-            date: m.date || bookState.pages[i].date || getTodayFormatted(),
-            align: m.align || bookState.pages[i].align || 'left',
-            columns: m.columns || bookState.pages[i].columns || 1,
-            drawingDataUrl: m.drawingDataUrl ?? bookState.pages[i].drawingDataUrl ?? null,
-            items: Array.isArray(m.items) ? m.items : (bookState.pages[i].items || []),
-            manualPageStart: i === startIdx ? Boolean(m.manualPageStart) : false
+            date: m.date || bookState.pages[i]?.date || getTodayFormatted(),
+            align: m.align || bookState.pages[i]?.align || 'left',
+            columns: m.columns || bookState.pages[i]?.columns || 1,
+            drawingDataUrl: m.drawingDataUrl ?? bookState.pages[i]?.drawingDataUrl ?? null,
+            items: Array.isArray(m.items) ? m.items : (bookState.pages[i]?.items || []),
+            manualPageStart: Boolean(m.manualPageStart)
           };
         }
 
-        let lastNonEmptyPage = DEFAULT_SHEETS * 2 - 1;
-        for (let i = bookState.pages.length - 1; i >= DEFAULT_SHEETS * 2; i--) {
-          const p = bookState.pages[i];
-          const hasText = Boolean((p.text || '').trim());
-          const hasItems = Array.isArray(p.items) && p.items.length > 0;
-          const hasDraw = Boolean(p.drawingDataUrl);
-          if (hasText || hasItems || hasDraw) {
-            lastNonEmptyPage = i;
-            break;
-          }
-        }
-        const targetSheets = Math.max(DEFAULT_SHEETS, Math.ceil((lastNonEmptyPage + 1) / 2));
-        bookState.sheetsCount = targetSheets;
-        bookState.pages.length = targetSheets * 2;
-
-        redistributeAnchoredItemsAcrossPages();
-
-        if (typeof keepPageIndex === 'number' && keepPageIndex >= 0 && !preserveCursor) {
-          activePageIndex = Math.min(keepPageIndex, bookState.pages.length - 1);
-          const nextSpread = isMobile ? activePageIndex : Math.floor(activePageIndex / 2);
-          if (bookState.currentSpread !== nextSpread) {
-            bookState.currentSpread = nextSpread;
-            visiblePagesChanged = true;
+        // Limpiar páginas sobrantes del segmento si el texto se redujo y no hay secciones independientes
+        if (!hasIndependentSectionsAfter) {
+          for (let i = startIdx + newSpanCount; i < bookState.pages.length; i++) {
+            const p = bookState.pages[i];
+            if ((p.items && p.items.length) || p.drawingDataUrl) continue;
+            p.html = '';
+            p.text = '';
           }
         }
 
-        if (!$('bookWrapper').classList.contains('hidden') && !bookState.isClosed) {
-          if (visiblePagesChanged || focusAtEnd) {
-            renderSpread();
-          } else {
-            updateBookThickness();
-          }
-          requestAnimationFrame(() => syncVisibleAnchoredItemsPositions());
+        const needSheets = Math.max(DEFAULT_SHEETS, Math.ceil(bookState.pages.length / 2));
+        bookState.sheetsCount = Math.max(bookState.sheetsCount, needSheets);
+        while (bookState.pages.length < bookState.sheetsCount * 2) {
+          bookState.pages.push(createEmptyPage());
+        }
 
-          if (preserveCursor && savedGlobalSel) {
-            restoreGlobalSelectionOffsets(savedGlobalSel);
-          } else if (focusAtEnd) {
-            requestAnimationFrame(() => {
-              const ed = getActiveEditorElement();
-              if (!ed) return;
-              ed.focus();
-              const sel = window.getSelection();
-              const r = document.createRange();
-              r.selectNodeContents(ed);
-              r.collapse(false);
-              sel.removeAllRanges();
-              sel.addRange(r);
+        // 7) Actualizar DOM visible
+        const totalPages = bookState.sheetsCount * 2;
+        const expected = isMobile
+          ? [Math.min(bookState.currentSpread, totalPages - 1)]
+          : [bookState.currentSpread * 2, bookState.currentSpread * 2 + 1].filter(n => n < totalPages);
+        const visibleIdx = Array.from(document.querySelectorAll('#pagesStage .book-page'))
+          .map(p => Number(p.dataset.pageIndex));
+        const structureMismatch = visibleIdx.length !== expected.length
+          || visibleIdx.some((v, k) => v !== expected[k]);
+
+        if (structureMismatch || visiblePagesChanged) {
+          // Actualizar editores vivos sin perder el spread si es posible
+          let softOk = !structureMismatch;
+          if (softOk) {
+            document.querySelectorAll('#pagesStage .handwriting-editor').forEach(ed => {
+              const idx = Number(ed.closest('.book-page')?.dataset.pageIndex);
+              if (!Number.isFinite(idx) || !bookState.pages[idx]) return;
+              const desired = bookState.pages[idx].html || '';
+              if (ed.innerHTML !== desired) {
+                ed.innerHTML = desired || '<br>';
+              }
+              // Re-sincronizar renglones y line-height con el tamaño de fuente
+              syncRuledLineHeight(ed);
+              fitPageText(ed);
             });
+          } else {
+            renderSpread();
+          }
+        } else {
+          document.querySelectorAll('#pagesStage .handwriting-editor').forEach(ed => {
+            const idx = Number(ed.closest('.book-page')?.dataset.pageIndex);
+            if (!Number.isFinite(idx) || !bookState.pages[idx]) return;
+            const desired = bookState.pages[idx].html || '';
+            if (ed.innerHTML !== desired) ed.innerHTML = desired || '<br>';
+            syncRuledLineHeight(ed);
+          });
+        }
+
+        try { redistributeAnchoredItemsAcrossPages(); } catch (_) {}
+        requestAnimationFrame(() => {
+          try { syncVisibleAnchoredItemsPositions(); } catch (_) {}
+          document.querySelectorAll('#pagesStage .handwriting-editor').forEach(ed => {
+            syncRuledLineHeight(ed);
+            fitPageText(ed);
+          });
+        });
+
+        // 8) Restaurar cursor en el offset global
+        if (preserveCursor && caretOffsetBefore !== null) {
+          setGlobalCharOffsetLikeTexto(caretOffsetBefore);
+        } else if (typeof keepPageIndex === 'number') {
+          const ed = $('pagesStage')?.querySelector(
+            `.book-page[data-page-index="${keepPageIndex}"] .handwriting-editor`
+          );
+          if (ed) {
+            try { ed.focus(); } catch (_) {}
           }
         }
       } finally {
         isReflowing = false;
       }
+    }
+
+    // Alias: keep existing call sites working
+    function reflowBookLikeWord(options = {}) {
+      reflowPagesLikeTexto({
+        fromPageIndex: options.fromPageIndex ?? 0,
+        toPageIndex: options.toPageIndex ?? null,
+        preserveCursor: options.preserveCursor !== false,
+        forceRender: Boolean(options.forceRender),
+        keepPageIndex: options.keepPageIndex ?? null
+      });
     }
 
     function scheduleReflow(opts = {}) {
       clearTimeout(reflowTimer);
       reflowTimer = setTimeout(() => {
-        reflowBookLikeWord(opts);
-        triggerAutoSave();
-      }, 60);
+        reflowPagesLikeTexto(opts);
+      }, 40);
     }
 
-    // =========================================================================
-    // HISTORIAL DESHACER / REHACER (Ctrl+Z / Ctrl+Y)
-    // =========================================================================
-    const undoStack = [];
-    const redoStack = [];
-    let lastUndoPushAt = 0;
-    let undoSuspended = false;
-
-    function clonePagesSnapshot() {
-      if (!bookState) return null;
-      return {
-        pages: bookState.pages.map(p => ({
-          html: p.html || '',
-          text: p.text || '',
-          date: p.date,
-          align: p.align,
-          columns: p.columns,
-          drawingDataUrl: p.drawingDataUrl,
-          manualPageStart: Boolean(p.manualPageStart),
-          items: JSON.parse(JSON.stringify(p.items || []))
-        })),
-        sheetsCount: bookState.sheetsCount,
-        currentSpread: bookState.currentSpread,
-        activePageIndex,
-        fontSize: bookState.fontSize,
-        fontFamily: bookState.fontFamily,
-        inkColor: bookState.inkColor
-      };
-    }
-
-    function pushUndoSnapshot(force = false) {
-      if (!bookState || undoSuspended || bookState.readOnly) return;
-      const now = Date.now();
-      if (!force && now - lastUndoPushAt < 700 && undoStack.length) return;
-      lastUndoPushAt = now;
-      const snap = clonePagesSnapshot();
-      if (!snap) return;
-      const json = JSON.stringify(snap);
-      if (undoStack.length && undoStack[undoStack.length - 1] === json) return;
-      undoStack.push(json);
-      if (undoStack.length > 60) undoStack.shift();
-      redoStack.length = 0;
-    }
-
-    function applySnapshot(json) {
-      if (!bookState || !json) return;
-      let snap;
-      try { snap = JSON.parse(json); } catch (_) { return; }
-      undoSuspended = true;
-      isReflowing = true;
-      try {
-        bookState.pages = (snap.pages || []).map(p => ({
-          html: p.html || '',
-          text: p.text || '',
-          date: p.date || getTodayFormatted(),
-          align: p.align || 'left',
-          columns: p.columns || 1,
-          drawingDataUrl: p.drawingDataUrl || null,
-          manualPageStart: Boolean(p.manualPageStart),
-          items: Array.isArray(p.items) ? p.items : []
-        }));
-        bookState.sheetsCount = snap.sheetsCount || bookState.sheetsCount;
-        bookState.fontSize = snap.fontSize || bookState.fontSize;
-        bookState.fontFamily = snap.fontFamily || bookState.fontFamily;
-        bookState.inkColor = snap.inkColor || bookState.inkColor;
-        ensurePagesArray();
-        activePageIndex = Number.isFinite(snap.activePageIndex) ? snap.activePageIndex : activePageIndex;
-        bookState.currentSpread = Number.isFinite(snap.currentSpread) ? snap.currentSpread : bookState.currentSpread;
-        applyBookVisualSettings();
-        if (!$('bookWrapper').classList.contains('hidden') && !bookState.isClosed) {
-          renderSpread();
-        }
-        triggerAutoSave();
-      } finally {
-        isReflowing = false;
-        undoSuspended = false;
-      }
-    }
-
-    function performUndo() {
-      if (!bookState || bookState.readOnly) return;
-      if (!undoStack.length) {
-        showToast('Nada que deshacer');
-        return;
-      }
-      const current = JSON.stringify(clonePagesSnapshot());
-      redoStack.push(current);
-      const prev = undoStack.pop();
-      applySnapshot(prev);
-      showToast('Deshacer');
-    }
-
-    function performRedo() {
-      if (!bookState || bookState.readOnly) return;
-      if (!redoStack.length) {
-        showToast('Nada que rehacer');
-        return;
-      }
-      const current = JSON.stringify(clonePagesSnapshot());
-      undoStack.push(current);
-      const next = redoStack.pop();
-      applySnapshot(next);
-      showToast('Rehacer');
-    }
-
-    function focusEditorAt(pageIndex, atEnd = true) {
-      activePageIndex = pageIndex;
-      if (isMobile) bookState.currentSpread = pageIndex;
-      else bookState.currentSpread = Math.floor(pageIndex / 2);
-      renderSpread();
-      requestAnimationFrame(() => {
-        const ed = $('pagesStage')?.querySelector(`.book-page[data-page-index="${pageIndex}"] .handwriting-editor`);
-        if (!ed) return;
-        ed.focus();
-        const sel = window.getSelection();
-        const r = document.createRange();
-        r.selectNodeContents(ed);
-        r.collapse(!atEnd);
-        sel.removeAllRanges();
-        sel.addRange(r);
-      });
-    }
-
-    function previousPageHasFreeSpace(pageIndex) {
-      if (!bookState || pageIndex <= 0) return false;
-      const prev = bookState.pages[pageIndex - 1];
-      if (!prev) return false;
-      const prevText = (prev.text || '').replace(/\u200B/g, '').trim();
-      if (!prevText) return true;
-      const metrics = getPageLayoutMetrics(pageIndex - 1);
-      const probe = createMeasureProbe(metrics.w, metrics.h, metrics);
-      probe.innerHTML = prev.html || `<p>${escapeHtmlText(prevText)}</p>`;
-      const freePx = probe.clientHeight - probe.scrollHeight;
-      probe.remove();
-      return freePx > 36;
-    }
-
-    // Reflujo bidireccional en tiempo real (al escribir o borrar):
-    // - Si se desborda la página actual, envía únicamente lo que ya no cabe hacia la siguiente
-    //   y mantiene el cursor en la posición donde el usuario está escribiendo.
-    // - Si se borra en una página y hay contenido en páginas siguientes, atrae suavemente el texto
-    //   de las páginas siguientes para llenar el hueco en la página actual.
     function onPageTextChanged(pageIndex, editor) {
       if (!bookState || bookState.readOnly || isReflowing) return;
 
-      const prevHtml = bookState.pages[pageIndex]?.html || '';
-      const prevText = bookState.pages[pageIndex]?.text || '';
-      const newHtml = editor.innerHTML;
-      const newText = (editor.innerText || '').replace(/\u200B/g, '');
-      bookState.pages[pageIndex].html = newHtml;
-      bookState.pages[pageIndex].text = newText;
+      bookState.pages[pageIndex].html = editor.innerHTML;
+      bookState.pages[pageIndex].text = (editor.innerText || '').replace(/\u200B/g, '');
 
       const overflows = editorOverflows(editor) || (editor.scrollWidth > editor.clientWidth + 2);
       const hasAnySubsequentText = bookState.pages
         .slice(pageIndex + 1)
         .some(p => Boolean((p.text || '').replace(/\u200B/g, '').trim()));
 
-      // 1) Solo cuando esta hoja realmente agota su espacio / desborda, pasar el excedente a la siguiente hoja
-      if (overflows) {
-        reflowBookLikeWord({
+      // Always reflow like Texto: push on overflow, pull when content shrank
+      if (overflows || hasAnySubsequentText) {
+        reflowPagesLikeTexto({
           fromPageIndex: pageIndex,
           preserveCursor: true
         });
-        triggerAutoSave();
-        return;
-      }
-
-      // 2) Solo cuando se borra contenido en esta hoja y hay texto en hojas siguientes, atraer el excedente
-      const contentShrank = newText.length < prevText.length;
-      if (contentShrank && hasAnySubsequentText) {
-        clearTimeout(reflowTimer);
-        reflowBookLikeWord({
-          fromPageIndex: pageIndex,
-          preserveCursor: true
+      } else {
+        requestAnimationFrame(() => {
+          try { syncVisibleAnchoredItemsPositions(); } catch (_) {}
         });
-        triggerAutoSave();
-        return;
       }
-
-      requestAnimationFrame(() => syncVisibleAnchoredItemsPositions());
       triggerAutoSave();
     }
 
@@ -7183,10 +7775,41 @@
       return true;
     }
 
+    // Aplica estilo a un contenedor HTML sin romper listas ni crear <li> vacíos
+    function applyStylePatchToHtmlRoot(root, stylePatch) {
+      if (!root || !stylePatch) return;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT, null);
+      const elements = [];
+      let n;
+      while ((n = walker.nextNode())) elements.push(n);
+
+      // Incluir el root si es elemento
+      const all = root.nodeType === Node.ELEMENT_NODE ? [root, ...elements] : elements;
+      all.forEach(el => {
+        if (!el || !el.style) return;
+        // No tocar nodos estructurales vacíos
+        if (el.tagName === 'BR' || el.tagName === 'HR' || el.tagName === 'IMG') return;
+        if (stylePatch.fontFamily !== undefined) el.style.fontFamily = stylePatch.fontFamily;
+        if (stylePatch.fontSize !== undefined) el.style.fontSize = `${stylePatch.fontSize}px`;
+        if (stylePatch.color !== undefined) {
+          el.style.color = stylePatch.color;
+          if (el.removeAttribute) el.removeAttribute('color');
+          if (el.tagName === 'LI') {
+            el.style.setProperty('--marker-color', stylePatch.color);
+          }
+        }
+      });
+
+      // Asegurar que los nodos de texto sueltos queden envueltos si hace falta color/fuente
+      // (solo texto directo bajo el root sin span): se deja heredar del padre ya estilado
+      pruneEmptyListItems(root);
+    }
+
     function applyStyleToEntireBook(stylePatch) {
       if (!bookState || bookState.readOnly) return;
       pushUndoSnapshot(true);
 
+      // Sincronizar editores visibles → estado
       document.querySelectorAll('#pagesStage .handwriting-editor').forEach(ed => {
         const idx = Number(ed.closest('.book-page')?.dataset.pageIndex);
         if (Number.isFinite(idx) && bookState.pages[idx]) {
@@ -7196,40 +7819,9 @@
       });
 
       const wasBookWide = bookWideSelection;
-      const isColorOnly = stylePatch.color !== undefined
-        && stylePatch.fontFamily === undefined
-        && stylePatch.fontSize === undefined;
+      const needsReflow = stylePatch.fontSize !== undefined || stylePatch.fontFamily !== undefined;
 
-      // Aplicar el estilo en cada página preservando su distribución de hojas
-      bookState.pages.forEach(p => {
-        const hasHtml = Boolean(p.html && String(p.html).trim());
-        const hasText = Boolean(p.text && String(p.text).trim());
-        if (!hasHtml && !hasText) return;
-
-        const box = document.createElement('div');
-        box.innerHTML = hasHtml ? p.html : `<p style="margin:0.18em 0;">${escapeHtmlText(p.text)}</p>`;
-
-        const walker = document.createTreeWalker(box, NodeFilter.SHOW_ELEMENT, null);
-        let n;
-        const elements = [];
-        while ((n = walker.nextNode())) elements.push(n);
-
-        [box, ...elements].forEach(el => {
-          if (stylePatch.fontFamily !== undefined) el.style.fontFamily = stylePatch.fontFamily;
-          if (stylePatch.fontSize !== undefined) el.style.fontSize = `${stylePatch.fontSize}px`;
-          if (stylePatch.color !== undefined) {
-            el.style.color = stylePatch.color;
-            if (el.removeAttribute) el.removeAttribute('color');
-            if (el.tagName === 'LI') {
-              el.style.setProperty('--marker-color', stylePatch.color);
-            }
-          }
-        });
-
-        p.html = box.innerHTML;
-        p.text = (box.innerText || '').replace(/\u200B/g, '');
-      });
-
+      // Preferencias globales del libro (texto nuevo)
       if (stylePatch.fontFamily !== undefined) {
         bookState.fontFamily = stylePatch.fontFamily;
         document.documentElement.style.setProperty('--current-font', stylePatch.fontFamily);
@@ -7246,16 +7838,58 @@
         currentTypingStyle.color = stylePatch.color;
       }
 
-      if (isColorOnly) {
-        // Cambiar color no altera el espacio ni los saltos de hoja: mantener cada palabra en su hoja
-        if (!$('bookWrapper').classList.contains('hidden') && !bookState.isClosed) {
-          renderSpread();
-        }
-      } else {
-        reflowBookLikeWord({ fromPageIndex: 0, keepPageIndex: activePageIndex, focusAtEnd: false });
+      // Aplicar a TODAS las páginas sobre el HTML guardado (sin extractContents → no rompe listas)
+      bookState.pages.forEach(p => {
+        const hasHtml = Boolean(p.html && String(p.html).trim());
+        const hasText = Boolean(p.text && String(p.text).trim());
+        if (!hasHtml && !hasText) return;
+
+        const box = document.createElement('div');
+        box.innerHTML = hasHtml ? p.html : `<p style="margin:0.18em 0;">${escapeHtmlText(p.text)}</p>`;
+        applyStylePatchToHtmlRoot(box, stylePatch);
+        p.html = box.innerHTML;
+        p.text = (box.innerText || '').replace(/\u200B/g, '');
+      });
+
+      // Reflejar en editores visibles
+      document.querySelectorAll('#pagesStage .handwriting-editor').forEach(ed => {
+        const idx = Number(ed.closest('.book-page')?.dataset.pageIndex);
+        if (!Number.isFinite(idx) || !bookState.pages[idx]) return;
+        ed.innerHTML = bookState.pages[idx].html || '<br>';
+        pruneEmptyListItems(ed);
+        bookState.pages[idx].html = ed.innerHTML;
+        bookState.pages[idx].text = (ed.innerText || '').replace(/\u200B/g, '');
+        if (stylePatch.fontSize !== undefined) syncRuledLineHeight(ed);
+      });
+
+      if (needsReflow) {
+        reflowBookLikeWord({ fromPageIndex: 0, keepPageIndex: activePageIndex, preserveCursor: false });
+        // Tras reflujo, barrer otra vez viñetas vacías
+        bookState.pages.forEach(p => {
+          if (!p.html) return;
+          const box = document.createElement('div');
+          box.innerHTML = p.html;
+          pruneEmptyListItems(box);
+          p.html = box.innerHTML;
+          p.text = (box.innerText || '').replace(/\u200B/g, '');
+        });
+        document.querySelectorAll('#pagesStage .handwriting-editor').forEach(ed => {
+          const idx = Number(ed.closest('.book-page')?.dataset.pageIndex);
+          if (!Number.isFinite(idx) || !bookState.pages[idx]) return;
+          if (ed.innerHTML !== (bookState.pages[idx].html || '')) {
+            ed.innerHTML = bookState.pages[idx].html || '<br>';
+          }
+          pruneEmptyListItems(ed);
+        });
       }
+
       setBookWideSelectionVisual(wasBookWide);
+      if (wasBookWide) {
+        // Re-selección visual
+        try { selectAllEditorText(); } catch (_) {}
+      }
       triggerAutoSave();
+      showToast('Estilo aplicado a todo el libro');
     }
 
     function updateBookThickness() {
@@ -7287,7 +7921,59 @@
       const cols = page.columns || 1;
       $('columnsLabel').textContent = `${cols} Col${cols > 1 ? 's' : ''}`;
 
-      document.querySelectorAll('.fmt-cmd-btn').forEach(btn => {
+      
+    $('insertLinkBtn')?.addEventListener('pointerdown', e => { saveSelectionIfInsideEditor(); e.preventDefault(); });
+    $('insertLinkBtn')?.addEventListener('click', async () => {
+      if (!bookState || bookState.readOnly) return;
+      saveSelectionIfInsideEditor();
+      const sel = window.getSelection();
+      const selectedText = sel && !sel.isCollapsed ? sel.toString().trim() : '';
+      const url = await customPrompt('Insertar enlace', 'URL (https://...)', selectedText ? 'https://' : 'https://');
+      if (!url) return;
+      let href = url.trim();
+      if (!/^https?:\/\//i.test(href)) href = 'https://' + href;
+      const label = selectedText || href;
+      try {
+        if (savedEditorRange) {
+          const s = window.getSelection();
+          s.removeAllRanges();
+          s.addRange(savedEditorRange);
+        }
+      } catch (_) {}
+      const safeLabel = label.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const htmlLink = `<a href="${href.replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer">${safeLabel}</a>&nbsp;`;
+      try {
+        document.execCommand('insertHTML', false, htmlLink);
+      } catch (_) {}
+      const ed = getActiveEditorElement();
+      if (ed) {
+        const pIdx = Number(ed.closest('.book-page')?.dataset.pageIndex ?? activePageIndex);
+        bookState.pages[pIdx].html = ed.innerHTML;
+        bookState.pages[pIdx].text = (ed.innerText || '').replace(/\u200B/g, '');
+        onPageTextChanged(pIdx, ed);
+      }
+      triggerAutoSave();
+    });
+
+    $('insertHrBtn')?.addEventListener('pointerdown', e => { saveSelectionIfInsideEditor(); e.preventDefault(); });
+    $('insertHrBtn')?.addEventListener('click', () => {
+      if (!bookState || bookState.readOnly) return;
+      saveSelectionIfInsideEditor();
+      try { document.execCommand('insertHorizontalRule', false, null); } catch (_) {}
+      const ed = getActiveEditorElement();
+      if (ed) {
+        const pIdx = Number(ed.closest('.book-page')?.dataset.pageIndex ?? activePageIndex);
+        bookState.pages[pIdx].html = ed.innerHTML;
+        bookState.pages[pIdx].text = (ed.innerText || '').replace(/\u200B/g, '');
+        onPageTextChanged(pIdx, ed);
+      }
+      triggerAutoSave();
+    });
+
+    $('undoBtn')?.addEventListener('click', () => { try { performUndo(); } catch (_) {} });
+    $('redoBtn')?.addEventListener('click', () => { try { performRedo(); } catch (_) {} });
+
+document.querySelectorAll('.fmt-cmd-btn').forEach(btn => {
         const cmd = btn.dataset.cmd;
         if (!cmd || cmd === 'indent' || cmd === 'outdent') return;
         try {
@@ -7392,53 +8078,7 @@
           pushUndoSnapshot(false);
         });
         editor.addEventListener('keydown', e => {
-          // Tecla Intro (Enter): saltar a la siguiente línea con una sola pulsación
-          if (e.key === 'Enter' && !e.shiftKey) {
-            const sel = window.getSelection();
-            if (sel && sel.rangeCount > 0) {
-              const r = sel.getRangeAt(0);
-              const nodeEl = r.startContainer.nodeType === Node.ELEMENT_NODE ? r.startContainer : r.startContainer.parentElement;
-              const insideList = nodeEl?.closest?.('li');
-              if (!insideList) {
-                e.preventDefault();
-                pushUndoSnapshot(true);
-                r.deleteContents();
-                const br1 = document.createElement('br');
-                r.insertNode(br1);
-                const br2 = document.createElement('br');
-                br1.parentNode.insertBefore(br2, br1.nextSibling);
-                const nextCaret = document.createRange();
-                nextCaret.setStartAfter(br1);
-                nextCaret.collapse(true);
-                sel.removeAllRanges();
-                sel.addRange(nextCaret);
-                saveSelectionIfInsideEditor(editor);
-
-                bookState.pages[pageIndex].html = editor.innerHTML;
-                bookState.pages[pageIndex].text = (editor.innerText || '').replace(/\u200B/g, '');
-                if (editorOverflows(editor)) {
-                  reflowBookLikeWord({ fromPageIndex: pageIndex, preserveCursor: true });
-                }
-                triggerAutoSave();
-                return;
-              }
-            }
-          }
-
-          // Backspace en cualquier página cuando hay texto en páginas siguientes: asegurar reflujo hacia arriba
-          if (e.key === 'Backspace') {
-            const hasNextText = bookState.pages.slice(pageIndex + 1).some(p => Boolean((p.text || '').replace(/\u200B/g, '').trim()));
-            if (hasNextText) {
-              setTimeout(() => {
-                if (!isReflowing) {
-                  reflowBookLikeWord({ fromPageIndex: pageIndex, preserveCursor: true });
-                  triggerAutoSave();
-                }
-              }, 20);
-            }
-          }
-
-          // Backspace al inicio absoluto de una página > 0: fusionar con el final de la página anterior como en Word
+          // Backspace al inicio de página > 0: fusionar con la página anterior (estilo VeroWord)
           if (e.key === 'Backspace' && pageIndex > 0) {
             const sel = window.getSelection();
             if (sel && sel.rangeCount > 0 && sel.isCollapsed) {
@@ -7447,29 +8087,54 @@
               pre.selectNodeContents(editor);
               pre.setEnd(r.startContainer, r.startOffset);
               if (pre.toString().replace(/\u200B/g, '').length === 0) {
-                const prevPage = bookState.pages[pageIndex - 1];
-                if (prevPage && (prevPage.text || '').length > 0) {
-                  e.preventDefault();
-                  pushUndoSnapshot(true);
-                  const prefix = getCumulativeTextLengthsBeforePage();
-                  const joinCharOffset = Math.max(0, (prefix[pageIndex] || 1) - 1);
-                  // Eliminar el último carácter o salto de la página anterior y refluir
-                  const prevBox = document.createElement('div');
-                  prevBox.innerHTML = prevPage.html || '';
-                  const prevLen = getEditorPlainLength(prevBox);
-                  if (prevLen > 0) {
-                    try {
-                      rangeFromCharOffset(prevBox, prevLen - 1, prevLen).deleteContents();
-                      prevPage.html = prevBox.innerHTML;
-                      prevPage.text = (prevBox.innerText || '').replace(/\u200B/g, '');
-                    } catch (_) {}
+                e.preventDefault();
+                pushUndoSnapshot(true);
+                const globalOff = getGlobalCharOffsetLikeTexto();
+                // Mover bloques de esta página al final de la anterior
+                bookState.pages[pageIndex].html = editor.innerHTML;
+                bookState.pages[pageIndex].text = (editor.innerText || '').replace(/\u200B/g, '');
+                const prevHtml = bookState.pages[pageIndex - 1].html || '';
+                const curHtml = bookState.pages[pageIndex].html || '';
+                const merged = document.createElement('div');
+                merged.innerHTML = prevHtml;
+                const curBox = document.createElement('div');
+                curBox.innerHTML = curHtml;
+                Array.from(curBox.childNodes).forEach(n => merged.appendChild(n.cloneNode(true)));
+                bookState.pages[pageIndex - 1].html = merged.innerHTML;
+                bookState.pages[pageIndex - 1].text = (merged.innerText || '').replace(/\u200B/g, '');
+                bookState.pages[pageIndex].html = '';
+                bookState.pages[pageIndex].text = '';
+                bookState.pages[pageIndex].manualPageStart = false;
+                reflowPagesLikeTexto({ fromPageIndex: Math.max(0, pageIndex - 1), preserveCursor: false });
+                if (globalOff !== null) setGlobalCharOffsetLikeTexto(Math.max(0, globalOff - 1));
+                else {
+                  const edPrev = $('pagesStage')?.querySelector(`.book-page[data-page-index="${pageIndex - 1}"] .handwriting-editor`);
+                  if (edPrev) {
+                    edPrev.focus();
+                    const r2 = document.createRange();
+                    r2.selectNodeContents(edPrev);
+                    r2.collapse(false);
+                    const s2 = window.getSelection();
+                    s2.removeAllRanges();
+                    s2.addRange(r2);
                   }
-                  bookState.pages[pageIndex].manualPageStart = false;
-                  reflowBookLikeWord({ fromPageIndex: pageIndex - 1 });
-                  restoreGlobalSelectionOffsets({ start: joinCharOffset, end: joinCharOffset });
+                }
+                triggerAutoSave();
+                return;
+              }
+            }
+          }
+
+          // Tras Backspace/Delete con texto en páginas siguientes: reflujo inverso
+          if (e.key === 'Backspace' || e.key === 'Delete') {
+            const hasNextText = bookState.pages.slice(pageIndex + 1).some(p => Boolean((p.text || '').replace(/\u200B/g, '').trim()));
+            if (hasNextText) {
+              setTimeout(() => {
+                if (!isReflowing) {
+                  reflowPagesLikeTexto({ fromPageIndex: pageIndex, preserveCursor: true });
                   triggerAutoSave();
                 }
-              }
+              }, 16);
             }
           }
         });
@@ -8518,30 +9183,41 @@
       host.innerHTML = collectContinuousHtml(0);
       document.body.appendChild(host);
 
-      const sel = window.getSelection();
-      const r = document.createRange();
-      r.selectNodeContents(host);
-      sel.removeAllRanges();
-      sel.addRange(r);
-
       if (cmd === 'insertUnorderedList' || cmd === 'insertOrderedList') {
         const listTag = cmd === 'insertUnorderedList' ? 'UL' : 'OL';
         const blocks = normalizeHtmlIntoBlocks(host.innerHTML);
         const listEl = document.createElement(listTag);
         blocks.forEach(blk => {
+          const plain = (blk.textContent || '').replace(/\u200B/g, '').trim();
+          if (!plain && blk.tagName !== 'HR') return; // no crear viñetas vacías
           if (blk.tagName === 'UL' || blk.tagName === 'OL') {
             Array.from(blk.children).forEach(li => {
-              if (li.tagName === 'LI') listEl.appendChild(li.cloneNode(true));
+              if (li.tagName === 'LI' && (li.textContent || '').replace(/\u200B/g, '').trim()) {
+                listEl.appendChild(li.cloneNode(true));
+              }
             });
-          } else if (blk.textContent.replace(/\u200B/g, '').trim()) {
+          } else {
             const li = document.createElement('li');
             li.innerHTML = blk.innerHTML;
+            // preservar color/fuente del bloque
+            if (blk.style?.color) {
+              li.style.color = blk.style.color;
+              li.style.setProperty('--marker-color', blk.style.color);
+            }
+            if (blk.style?.fontSize) li.style.fontSize = blk.style.fontSize;
+            if (blk.style?.fontFamily) li.style.fontFamily = blk.style.fontFamily;
             listEl.appendChild(li);
           }
         });
         host.innerHTML = '';
-        host.appendChild(listEl);
+        if (listEl.children.length) host.appendChild(listEl);
+        else host.innerHTML = '<p><br></p>';
       } else {
+        const sel = window.getSelection();
+        const r = document.createRange();
+        r.selectNodeContents(host);
+        sel.removeAllRanges();
+        sel.addRange(r);
         try {
           document.execCommand('styleWithCSS', false, true);
           document.execCommand(cmd, false, null);
@@ -8558,7 +9234,7 @@
         p.manualPageStart = false;
       });
 
-      reflowBookLikeWord({ fromPageIndex: 0, keepPageIndex: activePageIndex, focusAtEnd: false });
+      reflowBookLikeWord({ fromPageIndex: 0, keepPageIndex: activePageIndex, preserveCursor: false });
       setBookWideSelectionVisual(true);
       triggerAutoSave();
     }
@@ -8572,6 +9248,17 @@
       selectAllEditorText();
     });
 
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+        const ed = getActiveEditorElement();
+        if (ed && (ed === document.activeElement || ed.contains(document.activeElement) ||
+            (window.getSelection() && ed.contains(window.getSelection().anchorNode)))) {
+          e.preventDefault();
+          selectAllEditorText();
+        }
+      }
+    });
+
     $('fontSelector').addEventListener('pointerdown', () => {
       saveSelectionIfInsideEditor();
     });
@@ -8581,59 +9268,90 @@
     $('fontSelector').onchange = e => {
       if (!bookState || bookState.readOnly) return;
       const val = e.target.value;
+      currentTypingStyle.fontFamily = val;
+      document.documentElement.style.setProperty('--current-font', val);
+
       if (bookWideSelection) {
         applyStyleToEntireBook({ fontFamily: val });
         $('fontSelector').value = val;
         showToast('Fuente aplicada a todo el libro');
         return;
       }
-      applyRichStyleToSelectionOrCursor({ fontFamily: val });
-      bookState.fontFamily = val;
-      document.documentElement.style.setProperty('--current-font', val);
-      // Tras cambiar fuente de un fragmento, refluir por si cambia el espacio
-      scheduleReflow({ keepPageIndex: activePageIndex });
+
+      const editor = getActiveEditorElement();
+      const sel = window.getSelection();
+      let hasLocalSelection = Boolean(
+        editor && sel && !sel.isCollapsed && editor.contains(sel.anchorNode)
+      );
+      if (!hasLocalSelection && savedCharOffsets && savedCharOffsets.start !== savedCharOffsets.end) {
+        hasLocalSelection = true;
+        if (editor) restoreSelectionToEditor(editor);
+      }
+
+      if (hasLocalSelection) {
+        applyRichStyleToSelectionOrCursor({ fontFamily: val });
+        scheduleReflow({ fromPageIndex: activePageIndex, preserveCursor: true });
+      } else {
+        // Solo tipografía por defecto del libro para texto nuevo
+        bookState.fontFamily = val;
+        triggerAutoSave();
+        showToast('Fuente base actualizada (texto nuevo)');
+      }
     };
 
-    $('fontDecBtn').onclick = () => {
+    function changeBookFontSize(nextSize, onlySelection) {
       if (!bookState || bookState.readOnly) return;
-      const nextSize = Math.max(10, (Number(currentTypingStyle.fontSize) || bookState.fontSize || 24) - 2);
+      nextSize = Math.max(10, Math.min(72, Number(nextSize) || 24));
       $('fontSizeLabel').textContent = nextSize;
       currentTypingStyle.fontSize = nextSize;
       document.documentElement.style.setProperty('--current-font-size', `${nextSize}px`);
       syncRuledLineHeight();
+
       if (bookWideSelection) {
         applyStyleToEntireBook({ fontSize: nextSize });
         showToast(`Tamaño ${nextSize}px en todo el libro`);
         return;
       }
+
       const editor = getActiveEditorElement();
       const sel = window.getSelection();
-      if (editor && sel && !sel.isCollapsed && editor.contains(sel.anchorNode)) {
-        applyRichStyleToSelectionOrCursor({ fontSize: nextSize });
-      } else {
-        // Sin selección puntual: aplicar a todo el libro y redistribuir
-        applyStyleToEntireBook({ fontSize: nextSize });
+      // Preferir offsets guardados (el dock roba el foco)
+      let hasLocalSelection = Boolean(
+        editor && sel && !sel.isCollapsed && editor.contains(sel.anchorNode)
+      );
+      if (!hasLocalSelection && savedCharOffsets && savedCharOffsets.start !== savedCharOffsets.end) {
+        hasLocalSelection = true;
+        if (editor) restoreSelectionToEditor(editor);
       }
+
+      if (onlySelection || hasLocalSelection) {
+        applyRichStyleToSelectionOrCursor({ fontSize: nextSize });
+        scheduleReflow({ fromPageIndex: activePageIndex, preserveCursor: true });
+        return;
+      }
+
+      // Sin selección: solo tamaño por defecto para texto NUEVO + renglones.
+      // No reescribe el HTML existente (preserva fuentes/colores locales al reabrir).
+      bookState.fontSize = nextSize;
+      document.querySelectorAll('#pagesStage .handwriting-editor').forEach(ed => {
+        // No asignar ed.style.fontSize aquí: haría que todo el texto sin span
+        // cambie de tamaño de golpe. El CSS var(--current-font-size) ya aplica
+        // al texto sin estilo inline; el con estilo inline se respeta.
+        syncRuledLineHeight(ed);
+      });
+      // Refluir porque cambió cuántos renglones caben con el nuevo tamaño base
+      reflowPagesLikeTexto({ fromPageIndex: 0, preserveCursor: true });
+      triggerAutoSave();
+      showToast(`Tamaño base ${nextSize}px (solo texto nuevo / sin estilo)`);
+    }
+
+    $('fontDecBtn').onclick = () => {
+      const cur = Number(currentTypingStyle.fontSize) || bookState?.fontSize || 24;
+      changeBookFontSize(cur - 2, false);
     };
     $('fontIncBtn').onclick = () => {
-      if (!bookState || bookState.readOnly) return;
-      const nextSize = Math.min(72, (Number(currentTypingStyle.fontSize) || bookState.fontSize || 24) + 2);
-      $('fontSizeLabel').textContent = nextSize;
-      currentTypingStyle.fontSize = nextSize;
-      document.documentElement.style.setProperty('--current-font-size', `${nextSize}px`);
-      syncRuledLineHeight();
-      if (bookWideSelection) {
-        applyStyleToEntireBook({ fontSize: nextSize });
-        showToast(`Tamaño ${nextSize}px en todo el libro`);
-        return;
-      }
-      const editor = getActiveEditorElement();
-      const sel = window.getSelection();
-      if (editor && sel && !sel.isCollapsed && editor.contains(sel.anchorNode)) {
-        applyRichStyleToSelectionOrCursor({ fontSize: nextSize });
-      } else {
-        applyStyleToEntireBook({ fontSize: nextSize });
-      }
+      const cur = Number(currentTypingStyle.fontSize) || bookState?.fontSize || 24;
+      changeBookFontSize(cur + 2, false);
     };
 
     document.querySelectorAll('.align-btn').forEach(btn => {
@@ -8735,16 +9453,33 @@
 
       if (drawMode) {
         bookState.inkColor = col;
+        currentTypingStyle.color = col;
         triggerAutoSave();
-      } else if (bookWideSelection) {
+        return;
+      }
+
+      if (bookWideSelection) {
         applyStyleToEntireBook({ color: col });
         showToast('Color aplicado a todo el libro');
-      } else {
-        if (!capturedRangeForColor) {
-          const fallback = cloneValidEditorRange();
-          if (fallback) capturedRangeForColor = fallback.cloneRange();
-        }
+        return;
+      }
+
+      // Determinar si hay selección real de texto
+      if (!capturedRangeForColor) {
+        const fallback = cloneValidEditorRange();
+        if (fallback) capturedRangeForColor = fallback.cloneRange();
+      }
+      const hasSel = capturedRangeForColor && !capturedRangeForColor.collapsed;
+
+      if (hasSel) {
+        // Solo el texto seleccionado
         applyRichStyleToSelectionOrCursor({ color: col });
+      } else {
+        // Sin selección: color del próximo texto / tinta por defecto, sin reescribir el libro
+        currentTypingStyle.color = col;
+        bookState.inkColor = col;
+        document.documentElement.style.setProperty('--current-ink', col);
+        triggerAutoSave();
       }
     };
     $('customInkPicker').addEventListener('input', handleColorChosen);
