@@ -4180,7 +4180,7 @@
         }
         if (error) throw error;
         lastAppliedRemoteUpdatedAt[bookState.id] = bookState.updatedAt;
-        suppressEchoUntil = Date.now() + 400;
+        suppressEchoUntil = Date.now() + 2000;
         setCloudStatus('ok', 'Sincronizado en tiempo real');
       } catch (err) {
         console.error('Error guardando automáticamente en Supabase:', err);
@@ -4211,6 +4211,21 @@
       }
     });
 
+    function pagesContentSignature(pages) {
+      if (!Array.isArray(pages)) return '';
+      try {
+        return pages.map(p => {
+          const text = String((p && (p.text || '')) || '').replace(/\u200B/g, '');
+          const html = String((p && (p.html || '')) || '').replace(/\s+/g, ' ').trim();
+          const items = Array.isArray(p && p.items) ? p.items.length : 0;
+          const draw = (p && p.drawingDataUrl) ? '1' : '0';
+          return text + '\x1e' + html.length + '\x1e' + items + '\x1e' + draw;
+        }).join('\x1f');
+      } catch (_) {
+        return JSON.stringify(pages);
+      }
+    }
+
     async function applyIncomingCloudBook(incoming, opts = {}) {
       if (!incoming || !incoming.id) return;
       const force = Boolean(opts.force);
@@ -4232,10 +4247,52 @@
         return;
       }
 
-      // Eco del propio upsert
-      if (!force && Date.now() < suppressEchoUntil && bookState && incoming.id === bookState.id) {
+      // Eco del propio upsert: ampliar ventana y comparar firma de contenido
+      const activeEl0 = document.activeElement;
+      const userIsEditing = Boolean(
+        bookState &&
+        incoming.id === bookState.id &&
+        activeEl0 &&
+        (
+          (activeEl0.classList && activeEl0.classList.contains('handwriting-editor')) ||
+          activeEl0.isContentEditable ||
+          activeEl0.tagName === 'TEXTAREA' ||
+          activeEl0.tagName === 'INPUT'
+        )
+      );
+
+      if (!force && bookState && incoming.id === bookState.id) {
         const last = lastAppliedRemoteUpdatedAt[incoming.id];
-        if (last && remoteMs && remoteMs <= Date.parse(last)) return;
+        const sameContent = pagesContentSignature(incoming.pages) === pagesContentSignature(bookState.pages);
+        // Si es eco (mismo contenido) o estamos en ventana anti-eco → solo anotar timestamp
+        if (sameContent || (Date.now() < suppressEchoUntil && last && remoteMs && remoteMs <= Date.parse(last) + 2000)) {
+          bookState.updatedAt = incoming.updatedAt || incoming.updated_at || bookState.updatedAt;
+          if (remoteMs) lastAppliedRemoteUpdatedAt[incoming.id] = incoming.updatedAt || incoming.updated_at;
+          if (localIdx >= 0) {
+            libraryBooks[localIdx] = {
+              ...libraryBooks[localIdx],
+              updatedAt: bookState.updatedAt
+            };
+          }
+          return;
+        }
+        // Mientras el usuario escribe, NO reescribir el DOM del libro abierto
+        // (evita que el caret salte al inicio). Solo actualizamos catálogo local.
+        if (userIsEditing && (pendingLocalChanges || (Date.now() - lastLocalSaveTimestamp < 1200))) {
+          if (localIdx >= 0) {
+            const prev = libraryBooks[localIdx];
+            libraryBooks[localIdx] = {
+              ...incoming,
+              shelfLevel: Number.isInteger(incoming.shelfLevel) ? incoming.shelfLevel : prev.shelfLevel,
+              shelfCol: Number.isInteger(incoming.shelfCol) ? incoming.shelfCol : prev.shelfCol
+            };
+          } else {
+            libraryBooks.push(incoming);
+          }
+          await saveBookLocal(incoming);
+          if (remoteMs) lastAppliedRemoteUpdatedAt[incoming.id] = incoming.updatedAt || incoming.updated_at;
+          return;
+        }
       }
 
       if (!force && isSyncingToCloud && bestLocalMs >= remoteMs) return;
@@ -4269,7 +4326,7 @@
         return;
       }
 
-      const samePages = JSON.stringify(incoming.pages || []) === JSON.stringify(bookState.pages || []);
+      const samePages = pagesContentSignature(incoming.pages) === pagesContentSignature(bookState.pages);
       const sameMeta = incoming.coverTitle === bookState.coverTitle &&
         incoming.sheetsCount === bookState.sheetsCount &&
         incoming.fontSize === bookState.fontSize &&
@@ -4282,6 +4339,10 @@
         if (remoteMs) lastAppliedRemoteUpdatedAt[incoming.id] = incoming.updatedAt || incoming.updated_at;
         return;
       }
+
+      // Guardar offset de caret ANTES de tocar el DOM
+      let caretOffset = null;
+      try { caretOffset = getGlobalCharOffsetLikeTexto(); } catch (_) {}
 
       const activeEl = document.activeElement;
       const isTyping = activeEl && (
@@ -4304,17 +4365,9 @@
       applyBookVisualSettings();
 
       if (!$('bookWrapper').classList.contains('hidden')) {
-        if (!isTyping || force) {
-          renderSpread();
-        } else {
-          const sel = window.getSelection();
-          let savedRange = null;
-          try {
-            if (sel && sel.rangeCount > 0 && activeEl.contains && activeEl.contains(sel.anchorNode)) {
-              savedRange = sel.getRangeAt(0).cloneRange();
-            }
-          } catch (_) {}
-
+        // Si el usuario está editando, actualizar HTML y restaurar caret por offset de caracteres
+        // (NO usar Range clonado: se invalida al reasignar innerHTML → caret al inicio)
+        if (isTyping && !force) {
           document.querySelectorAll('#pagesStage .book-page').forEach(pEl => {
             const pIdx = Number(pEl.dataset.pageIndex);
             const ed = pEl.querySelector('.handwriting-editor');
@@ -4326,19 +4379,23 @@
             }
             try { fitPageText(ed); } catch (_) {}
           });
-
-          try {
-            if (savedRange && activeEl.isConnected) {
-              activeEl.focus();
-              const s = window.getSelection();
-              s.removeAllRanges();
-              s.addRange(savedRange);
-            }
-          } catch (_) {}
+          if (caretOffset !== null) {
+            requestAnimationFrame(() => {
+              try { setGlobalCharOffsetLikeTexto(caretOffset); } catch (_) {}
+            });
+          }
+        } else {
+          renderSpread();
+          if (caretOffset !== null) {
+            requestAnimationFrame(() => {
+              try { setGlobalCharOffsetLikeTexto(caretOffset); } catch (_) {}
+            });
+          }
         }
       }
 
-      pendingLocalChanges = false;
+      // No limpiar pendingLocalChanges aquí si el usuario sigue escribiendo
+      if (!isTyping) pendingLocalChanges = false;
       if (remoteMs) lastAppliedRemoteUpdatedAt[incoming.id] = incoming.updatedAt || incoming.updated_at;
       setCloudStatus('ok', 'Sincronizado en tiempo real');
     }
@@ -7399,7 +7456,20 @@
 
     function getGlobalCharOffsetLikeTexto() {
       const sel = window.getSelection();
-      if (!sel || sel.rangeCount === 0) return null;
+      if (!sel || sel.rangeCount === 0) {
+        // Fallback a offsets guardados (barra de herramientas / sync)
+        if (savedCharOffsets && Number.isFinite(savedCharOffsets.start)) {
+          let offset = 0;
+          const pIdx = Number(savedCharOffsets.pageIndex) || 0;
+          for (let i = 0; i < pIdx; i++) {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = bookState?.pages?.[i]?.html || '';
+            offset += getEditorPlainLength(tmp);
+          }
+          return offset + Math.max(0, Number(savedCharOffsets.start) || 0);
+        }
+        return null;
+      }
       const range = sel.getRangeAt(0);
       const containerEl = range.commonAncestorContainer.nodeType === Node.ELEMENT_NODE
         ? range.commonAncestorContainer
@@ -7420,6 +7490,17 @@
         offset += getEditorPlainLength(tmp);
       }
 
+      // Si el startContainer no es un nodo de texto, calcular por pre-range
+      if (range.startContainer.nodeType !== Node.TEXT_NODE) {
+        try {
+          const pre = range.cloneRange();
+          pre.selectNodeContents(ed);
+          pre.setEnd(range.startContainer, range.startOffset);
+          offset += (pre.toString() || '').replace(/\u200B/g, '').length;
+          return offset;
+        } catch (_) {}
+      }
+
       const walker = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT, null);
       let tNode;
       let found = false;
@@ -7431,7 +7512,17 @@
         }
         offset += tNode.nodeValue.length;
       }
-      return found ? offset : null;
+      if (found) return offset;
+
+      // Último recurso: longitud del texto antes del caret vía range
+      try {
+        const pre = range.cloneRange();
+        pre.selectNodeContents(ed);
+        pre.setEnd(range.startContainer, range.startOffset);
+        return offset + (pre.toString() || '').replace(/\u200B/g, '').length;
+      } catch (_) {
+        return offset;
+      }
     }
 
     function setGlobalCharOffsetLikeTexto(targetOffset) {
@@ -7605,7 +7696,20 @@
       } = options;
 
       isReflowing = true;
-      const caretOffsetBefore = preserveCursor ? getGlobalCharOffsetLikeTexto() : null;
+      let caretOffsetBefore = null;
+      if (preserveCursor) {
+        caretOffsetBefore = getGlobalCharOffsetLikeTexto();
+        if (caretOffsetBefore === null && savedCharOffsets && Number.isFinite(savedCharOffsets.start)) {
+          let offset = 0;
+          const pIdx = Number(savedCharOffsets.pageIndex) || 0;
+          for (let i = 0; i < pIdx; i++) {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = bookState.pages[i]?.html || '';
+            offset += getEditorPlainLength(tmp);
+          }
+          caretOffsetBefore = offset + Math.max(0, Number(savedCharOffsets.start) || 0);
+        }
+      }
 
       try {
         // 1) Sincronizar editores visibles → estado
@@ -7798,9 +7902,14 @@
           });
         });
 
-        // 8) Restaurar cursor en el offset global
+        // 8) Restaurar cursor en el offset global (doble rAF: el DOM ya pintó)
         if (preserveCursor && caretOffsetBefore !== null) {
-          setGlobalCharOffsetLikeTexto(caretOffsetBefore);
+          const off = caretOffsetBefore;
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              try { setGlobalCharOffsetLikeTexto(off); } catch (_) {}
+            });
+          });
         } else if (typeof keepPageIndex === 'number') {
           const ed = $('pagesStage')?.querySelector(
             `.book-page[data-page-index="${keepPageIndex}"] .handwriting-editor`
