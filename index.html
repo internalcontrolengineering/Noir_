@@ -1544,6 +1544,9 @@
     let autoSyncPollTimer = null;
     let themeAutoTimer = null;
     let consultantAccessWatchTimer = null;
+    // Sync bidireccional: timestamps remotos aplicados y anti-eco del propio upsert
+    let lastAppliedRemoteUpdatedAt = {};
+    let suppressEchoUntil = 0;
 
     const $ = id => document.getElementById(id);
     const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -4081,7 +4084,7 @@
         sound_enabled: Boolean(b.soundEnabled),
         pages: Array.isArray(b.pages) ? b.pages : [],
         recipients: Array.isArray(b.recipients) ? b.recipients : [],
-        updated_at: new Date().toISOString()
+        updated_at: b.updatedAt || new Date().toISOString()
       };
     }
 
@@ -4140,6 +4143,12 @@
       return data.publicUrl;
     }
 
+    function bookUpdatedAtMs(book) {
+      const t = book && (book.updatedAt || book.updated_at);
+      const ms = t ? Date.parse(t) : 0;
+      return Number.isFinite(ms) ? ms : 0;
+    }
+
     async function saveBookImmediate(force = false) {
       if (!bookState) return;
       ensurePagesArray();
@@ -4159,6 +4168,7 @@
       setCloudStatus('syncing', 'Guardando en nube...');
 
       try {
+        bookState.updatedAt = new Date().toISOString();
         let row = mapBookToRow(bookState);
         if (omitRecipientsColumnFallback) delete row.recipients;
         let { error } = await supabaseClient.from('noir_books').upsert(row, { onConflict: 'id' });
@@ -4169,6 +4179,8 @@
           error = retry.error;
         }
         if (error) throw error;
+        lastAppliedRemoteUpdatedAt[bookState.id] = bookState.updatedAt;
+        suppressEchoUntil = Date.now() + 400;
         setCloudStatus('ok', 'Sincronizado en tiempo real');
       } catch (err) {
         console.error('Error guardando automáticamente en Supabase:', err);
@@ -4189,7 +4201,7 @@
       clearTimeout(saveDebounceTimer);
       saveDebounceTimer = setTimeout(() => {
         saveBookImmediate(false);
-      }, 150);
+      }, 250);
     }
 
     window.addEventListener('visibilitychange', () => {
@@ -4199,11 +4211,42 @@
       }
     });
 
-    async function applyIncomingCloudBook(incoming) {
-      const idx = libraryBooks.findIndex(b => b.id === incoming.id);
-      if (idx >= 0) {
-        const prev = libraryBooks[idx];
-        libraryBooks[idx] = {
+    async function applyIncomingCloudBook(incoming, opts = {}) {
+      if (!incoming || !incoming.id) return;
+      const force = Boolean(opts.force);
+
+      const remoteMs = bookUpdatedAtMs(incoming);
+      const localIdx = libraryBooks.findIndex(b => b.id === incoming.id);
+      const localCopy = localIdx >= 0 ? libraryBooks[localIdx] : null;
+      const localMs = bookUpdatedAtMs(localCopy);
+      const openMs = (bookState && bookState.id === incoming.id) ? bookUpdatedAtMs(bookState) : 0;
+      const bestLocalMs = Math.max(localMs, openMs);
+
+      // Remoto no es más nuevo → no pisar
+      if (!force && remoteMs && bestLocalMs && remoteMs <= bestLocalMs) {
+        if (localIdx < 0) {
+          libraryBooks.push(incoming);
+          await saveBookLocal(incoming);
+          if (isAuthenticated && !$('libraryView').classList.contains('hidden')) renderLibraryShelves();
+        }
+        return;
+      }
+
+      // Eco del propio upsert
+      if (!force && Date.now() < suppressEchoUntil && bookState && incoming.id === bookState.id) {
+        const last = lastAppliedRemoteUpdatedAt[incoming.id];
+        if (last && remoteMs && remoteMs <= Date.parse(last)) return;
+      }
+
+      if (!force && isSyncingToCloud && bestLocalMs >= remoteMs) return;
+
+      if (!force && pendingLocalChanges && (Date.now() - lastLocalSaveTimestamp < 350) && bestLocalMs >= remoteMs) {
+        return;
+      }
+
+      if (localIdx >= 0) {
+        const prev = libraryBooks[localIdx];
+        libraryBooks[localIdx] = {
           ...incoming,
           shelfLevel: Number.isInteger(incoming.shelfLevel) ? incoming.shelfLevel : prev.shelfLevel,
           shelfCol: Number.isInteger(incoming.shelfCol) ? incoming.shelfCol : prev.shelfCol
@@ -4221,10 +4264,12 @@
         enforceConsultantAccessNow();
       }
 
-      if (!bookState || incoming.id !== bookState.id) return;
-      if (isDraggingMediaItem || pendingLocalChanges || isSyncingToCloud || (Date.now() - lastLocalSaveTimestamp < 600)) return;
+      if (!bookState || incoming.id !== bookState.id) {
+        if (remoteMs) lastAppliedRemoteUpdatedAt[incoming.id] = incoming.updatedAt || incoming.updated_at;
+        return;
+      }
 
-      const samePages = JSON.stringify(incoming.pages) === JSON.stringify(bookState.pages);
+      const samePages = JSON.stringify(incoming.pages || []) === JSON.stringify(bookState.pages || []);
       const sameMeta = incoming.coverTitle === bookState.coverTitle &&
         incoming.sheetsCount === bookState.sheetsCount &&
         incoming.fontSize === bookState.fontSize &&
@@ -4232,34 +4277,69 @@
         incoming.inkColor === bookState.inkColor &&
         incoming.showLines === bookState.showLines;
 
-      if (samePages && sameMeta) return;
+      if (samePages && sameMeta) {
+        bookState.updatedAt = incoming.updatedAt || bookState.updatedAt;
+        if (remoteMs) lastAppliedRemoteUpdatedAt[incoming.id] = incoming.updatedAt || incoming.updated_at;
+        return;
+      }
 
       const activeEl = document.activeElement;
-      const isTyping = activeEl && (activeEl.isContentEditable || activeEl.tagName === 'TEXTAREA');
+      const isTyping = activeEl && (
+        activeEl.isContentEditable ||
+        activeEl.tagName === 'TEXTAREA' ||
+        activeEl.tagName === 'INPUT'
+      );
+
+      const keepSpread = bookState.currentSpread;
+      const keepReadOnly = bookState.readOnly;
 
       bookState = {
         ...bookState,
         ...incoming,
-        currentSpread: bookState.currentSpread,
-        readOnly: bookState.readOnly
+        currentSpread: keepSpread,
+        readOnly: keepReadOnly,
+        updatedAt: incoming.updatedAt || incoming.updated_at || bookState.updatedAt
       };
       ensurePagesArray();
       applyBookVisualSettings();
 
-      if (!isTyping) {
-        if (!$('bookWrapper').classList.contains('hidden')) renderSpread();
-      } else {
-        document.querySelectorAll('.book-page').forEach(pEl => {
-          const pIdx = Number(pEl.dataset.pageIndex);
-          const ed = pEl.querySelector('.handwriting-editor');
-          if (ed && ed !== activeEl && bookState.pages[pIdx]) {
+      if (!$('bookWrapper').classList.contains('hidden')) {
+        if (!isTyping || force) {
+          renderSpread();
+        } else {
+          const sel = window.getSelection();
+          let savedRange = null;
+          try {
+            if (sel && sel.rangeCount > 0 && activeEl.contains && activeEl.contains(sel.anchorNode)) {
+              savedRange = sel.getRangeAt(0).cloneRange();
+            }
+          } catch (_) {}
+
+          document.querySelectorAll('#pagesStage .book-page').forEach(pEl => {
+            const pIdx = Number(pEl.dataset.pageIndex);
+            const ed = pEl.querySelector('.handwriting-editor');
+            if (!ed || !bookState.pages[pIdx]) return;
             const pObj = bookState.pages[pIdx];
-            if (pObj.html) ed.innerHTML = pObj.html;
-            else ed.innerText = pObj.text || '';
-            fitPageText(ed);
-          }
-        });
+            const nextHtml = pObj.html || '';
+            if (ed.innerHTML !== nextHtml) {
+              ed.innerHTML = nextHtml || '<br>';
+            }
+            try { fitPageText(ed); } catch (_) {}
+          });
+
+          try {
+            if (savedRange && activeEl.isConnected) {
+              activeEl.focus();
+              const s = window.getSelection();
+              s.removeAllRanges();
+              s.addRange(savedRange);
+            }
+          } catch (_) {}
+        }
       }
+
+      pendingLocalChanges = false;
+      if (remoteMs) lastAppliedRemoteUpdatedAt[incoming.id] = incoming.updatedAt || incoming.updated_at;
       setCloudStatus('ok', 'Sincronizado en tiempo real');
     }
 
@@ -4279,7 +4359,9 @@
               showToast('Este libro fue eliminado');
             }
           } else if (payload.new) {
-            await applyIncomingCloudBook(mapRowToBook(payload.new));
+            const mapped = mapRowToBook(payload.new);
+            if (!mapped.updatedAt && payload.new.updated_at) mapped.updatedAt = payload.new.updated_at;
+            await applyIncomingCloudBook(mapped, { fromRealtime: true });
           }
         })
         .on('postgres_changes', { event: '*', schema: 'public', table: 'noir_settings' }, async payload => {
@@ -4293,24 +4375,29 @@
         })
         .subscribe(status => {
           if (status === 'SUBSCRIBED') setCloudStatus('ok', 'Sincronizado en tiempo real');
+          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+            setCloudStatus('error', 'Realtime desconectado · reintento por polling');
+          }
         });
 
       if (autoSyncPollTimer) clearInterval(autoSyncPollTimer);
       autoSyncPollTimer = setInterval(async () => {
-        if (isDraggingMediaItem || pendingLocalChanges || isSyncingToCloud || (Date.now() - lastLocalSaveTimestamp < 700)) return;
+        // applyIncomingCloudBook decide por updated_at quién gana
+        if (isDraggingMediaItem) return;
+        if (isSyncingToCloud) return;
         try {
           const remoteBooks = await fetchAllBooksFromCloud();
           const remoteIds = new Set(remoteBooks.map(b => b.id));
           if (libraryBooks.some(b => !remoteIds.has(b.id))) {
-            libraryBooks = remoteBooks;
+            libraryBooks = libraryBooks.filter(b => remoteIds.has(b.id) || (bookState && b.id === bookState.id));
             if (isAuthenticated && !$('libraryView').classList.contains('hidden')) renderLibraryShelves();
           }
           for (const rb of remoteBooks) {
-            await applyIncomingCloudBook(rb);
+            await applyIncomingCloudBook(rb, { fromRealtime: false });
           }
           if (userRole === 'consultant') enforceConsultantAccessNow();
         } catch (e) {}
-      }, 2000);
+      }, 1500);
     }
 
     // =========================================================================
